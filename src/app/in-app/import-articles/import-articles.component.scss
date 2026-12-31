@@ -18,6 +18,12 @@
         flex-direction: column;
     }
 
+    .error {
+        color: #b3261e;
+        max-width: 400px;
+        margin: 0;
+    }
+
     .custom-file-upload {
         border: 1px solid var(--shade-3);
         display: inline-block;

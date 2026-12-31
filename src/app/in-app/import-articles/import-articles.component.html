@@ -10,8 +10,9 @@
           <input #fileInput class="file-input" (change)="fileChanged($event)" [multiple]="false" accept=".epub" type="file" hidden>
       </div>
   </div>
-  <h6>HTML</h6>
-  <input [(ngModel)]="htmlUrl" type="url" placeholder="Ex. example.com">
+  @if(error){
+    <p class="error" role="alert">{{ error }}</p>
+  }
 
   @if(loading){
     <app-loading></app-loading>
