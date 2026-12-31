@@ -21,6 +21,7 @@ public class Chapter extends BaseEntity {
 
     @OneToMany(mappedBy = "chapter", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
+    @OrderBy("id")
     private List<ContentItem> contents;
 
     private int wordCount;

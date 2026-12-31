@@ -3,7 +3,6 @@ package com.zenkodyazilim.langfella.integration.learner;
 import org.springframework.security.test.context.support.WithMockUser;
 import com.zenkodyazilim.langfella.features.learner.LearnerService;
 import com.zenkodyazilim.langfella.features.learner.dtos.LearnerCreateDTO;
-import com.zenkodyazilim.langfella.features.learner.entities.Learner;
 import com.zenkodyazilim.langfella.features.learner.entities.Subscription;
 import com.zenkodyazilim.langfella.features.learner.entities.Translator;
 import com.zenkodyazilim.langfella.features.learner.repositories.LearnerRepository;
@@ -11,6 +10,8 @@ import com.zenkodyazilim.langfella.features.learner.repositories.TranslatorRepos
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import com.zenkodyazilim.langfella.common.security.UserRepository;
+import com.zenkodyazilim.langfella.integration.TestUsers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -32,6 +33,9 @@ public class LearnerUpdateTest {
     private MockMvc mockMvc;
 
     @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
     private LearnerRepository learnerRepository;
     @Autowired
     private LearnerService learnerService;
@@ -39,21 +43,20 @@ public class LearnerUpdateTest {
     @Autowired
     private TranslatorRepository translatorRepository;
 
+    private long userId;
+    private long translatorId;
+
     @BeforeEach
     public void setUp() {
         // add learner
-        Learner learner = new Learner();
-        learner.setId(1);
-        learner.setSubscription(Subscription.BASIC);
-        learner.setMainLanguage("en");
-        learnerService.createNewLearner(new LearnerCreateDTO(1, "en", Subscription.BASIC));
+        userId = TestUsers.save(userRepository, "user");
+        learnerService.createNewLearner(new LearnerCreateDTO(userId, "en", Subscription.BASIC));
 
         // add a translator
         Translator translator = new Translator();
-        translator.setId(1);
         translator.setName("Google");
         translator.setDescription("Google Translator");
-        translatorRepository.save(translator);
+        translatorId = translatorRepository.save(translator).getId();
     }
 
     @Test
@@ -61,19 +64,19 @@ public class LearnerUpdateTest {
     @DirtiesContext
     public void AddAndRemoveTranslatorToLearner() throws Exception {
         // perform adding translator
-        mockMvc.perform(post("/api/learner/1/translators/1"))
+        mockMvc.perform(post("/api/learner/translators/" + translatorId))
                 .andExpect(status().isNoContent());
 
         // verify
-        var learner = learnerRepository.findById(1L).orElseThrow();
+        var learner = learnerRepository.findByUserId(userId).orElseThrow();
         assertEquals(1, learner.getTranslators().size());
         assertEquals("Google", learner.getTranslators().getFirst().getName());
 
         // perform removing translator
-        mockMvc.perform(delete("/api/learner/1/translators/1"));
+        mockMvc.perform(delete("/api/learner/translators/" + translatorId));
 
         // verify
-        var learner2 = learnerRepository.findById(1L).orElseThrow();
+        var learner2 = learnerRepository.findByUserId(userId).orElseThrow();
         assertEquals(0, learner2.getTranslators().size());
     }
 }

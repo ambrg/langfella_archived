@@ -6,6 +6,7 @@ import com.zenkodyazilim.langfella.features.translation.dtos.TranslationDTO;
 import com.zenkodyazilim.langfella.features.translation.dtos.TranslationRequest;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.io.IOException;
 import java.util.Optional;
@@ -18,6 +19,11 @@ class GoogleTranslationService implements TranslationServiceGateway {
     @Override
     public String getServiceName() {
         return "google";
+    }
+
+    @Override
+    public boolean isConfigured() {
+        return StringUtils.hasText(config.getProjectId());
     }
 
     // Translate text to target language.

@@ -26,9 +26,14 @@ public class TranslationService {
         return services.stream().filter(t -> t.getServiceName().equalsIgnoreCase(serviceName)).findFirst().orElseThrow();
     }
 
-    public Set<TranslationDTO> translate(long learnerId, TranslationRequest translationRequest) {
+    public Set<TranslationDTO> translate(long userId, TranslationRequest translationRequest) {
         // Get all translator configs dynamically
-        var translators = learnerService.getLearnerTranslators(learnerId);
+        var translators = learnerService.getLearnerTranslators(userId).stream()
+                .filter(t -> getTranslationService(t.getTranslatorName()).isConfigured())
+                .toList();
+        if (translators.isEmpty()) {
+            logger.warn("No translation service is set up. See backend/README.md for the API keys.");
+        }
 
         // Create CompletableFuture for each translation task
         List<CompletableFuture<Optional<TranslationDTO>>> futures = translators.stream()
@@ -55,8 +60,8 @@ public class TranslationService {
                 .map(Optional::get)
                 .collect(Collectors.toSet());
 
-        logger.info("Translation process completed for learnerId: {}. Word: {}, Translation: {}",
-                learnerId, translationRequest.getWord(), translationDTOs.stream().map(TranslationDTO::getTranslation).collect(Collectors.joining(", ")));
+        logger.info("Translation process completed for userId: {}. Word: {}, Translation: {}",
+                userId, translationRequest.getWord(), translationDTOs.stream().map(TranslationDTO::getTranslation).collect(Collectors.joining(", ")));
 
         return translationDTOs;
     }

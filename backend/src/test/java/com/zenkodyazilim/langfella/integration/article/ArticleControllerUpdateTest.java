@@ -10,6 +10,8 @@ import com.zenkodyazilim.langfella.features.article.entities.Level;
 import com.zenkodyazilim.langfella.features.word.entities.Familiarity;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.Test;
+import com.zenkodyazilim.langfella.common.security.UserRepository;
+import com.zenkodyazilim.langfella.integration.TestUsers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -36,6 +38,9 @@ public class ArticleControllerUpdateTest {
     private MockMvc mockMvc;
 
     @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
     private ObjectMapper objectMapper;
 
     @Autowired
@@ -53,6 +58,7 @@ public class ArticleControllerUpdateTest {
 
         );
 
+        TestUsers.save(userRepository, "user");
         String json = objectMapper.writeValueAsString(createArticleDTO);
 
         mockMvc.perform(post("/api/articles")
@@ -67,7 +73,7 @@ public class ArticleControllerUpdateTest {
     @DirtiesContext
     @Transactional
     public void testAddWordToArticle() throws Exception {
-        var article = articleService.createArticle(new CreateArticleDTO(
+        var article = articleService.createArticle(TestUsers.save(userRepository, "user"), new CreateArticleDTO(
                 "en",
                 Optional.of("Title"),
                 Optional.of(Level.B1.code()),
@@ -88,8 +94,8 @@ public class ArticleControllerUpdateTest {
         mockMvc.perform(post("/api/articles/" + article.id() + "/words")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
-                .andExpect(jsonPath("$.articleId").value(1))
-                .andExpect(jsonPath("$.chapterId").value(1));
+                .andExpect(jsonPath("$.articleId").value(article.id()))
+                .andExpect(jsonPath("$.chapterId").value(article.id()));
     }
 
     @Test
@@ -103,7 +109,7 @@ public class ArticleControllerUpdateTest {
                 Optional.of(new ArrayList<>()),
                 List.of(new ChapterCreateDTO(Optional.of("Title"), "Chapter Content"))
         );
-        var articleDTO = articleService.createArticle(createArticleDTO);
+        var articleDTO = articleService.createArticle(TestUsers.save(userRepository, "user"), createArticleDTO);
 
         // Now, test deleting the article
         mockMvc.perform(delete("/api/articles/" + articleDTO.id()))
@@ -112,5 +118,17 @@ public class ArticleControllerUpdateTest {
         // Verify that the article was deleted
         mockMvc.perform(get("/api/articles/" + articleDTO.id()))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DirtiesContext
+    public void testLongChapterKeepsItsText() throws Exception {
+        var text = "A long sentence for the reader. ".repeat(5000).trim();
+        var id = articleService.createArticle(TestUsers.save(userRepository, "user"), new CreateArticleDTO(
+                "en", Optional.of("Long"), Optional.empty(), Optional.empty(),
+                List.of(new ChapterCreateDTO(Optional.empty(), text)))).id();
+
+        mockMvc.perform(get("/api/articles/" + id))
+                .andExpect(jsonPath("$.chapters[0].contents[0].content").value(text));
     }
 }

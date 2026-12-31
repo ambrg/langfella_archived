@@ -19,6 +19,7 @@ public class WordTest {
     @Test
     public void testCreateWord() {
         Word word = new Word(
+                1L,
                 "word",
                 "en",
                 "fr",
@@ -43,7 +44,7 @@ public class WordTest {
 
     @Test
     public void testExampleSentenceContainsWord() {
-        Word word = new Word("word", "en", "fr", Familiarity.NEW.ordinal());
+        Word word = new Word(1L, "word", "en", "fr", Familiarity.NEW.ordinal());
         ExampleSentence exampleSentence = new ExampleSentence("This is an example sentence containing the word.");
         word.setExampleSentences(Set.of(exampleSentence));
 
@@ -56,7 +57,7 @@ public class WordTest {
 
     @Test
     public void testExampleSentenceNotContainsWordThrowException() {
-        Word word = new Word("word", "en", "fr", Familiarity.NEW.ordinal());
+        Word word = new Word(1L, "word", "en", "fr", Familiarity.NEW.ordinal());
         ExampleSentence exampleSentence = new ExampleSentence("This is an example sentence not containing the ...");
 
         assertThrows(ExampleSentenceMustContainTheWordException.class, () -> {
@@ -67,13 +68,13 @@ public class WordTest {
     @Test
     public void testCreateWordThrowsExceptionForInvalidFamiliarityLevel() {
         assertThrows(IllegalFamiliarityLevelException.class, () ->
-                new Word("word", "en", "fr", 4));
+                new Word(1L, "word", "en", "fr", 4));
     }
 
     @Test
     public void testCreateWordWithNoTranslationThrowsException() {
         assertThrows(WordMustContainTranslationException.class, () -> {
-            Word word = new Word("word", "en", "fr", Familiarity.NEW.ordinal());
+            Word word = new Word(1L, "word", "en", "fr", Familiarity.NEW.ordinal());
             word.setTranslations(Collections.emptySet());
         });
     }

@@ -12,6 +12,7 @@ import lombok.Setter;
 @Entity
 @NoArgsConstructor
 public class ExampleSentence extends BaseEntity {
+    @Column(length = 2000)
     private String text;
     private Long chapterId;
     private Long articleId;

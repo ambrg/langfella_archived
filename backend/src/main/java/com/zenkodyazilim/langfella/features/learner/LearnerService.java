@@ -22,20 +22,22 @@ public class LearnerService {
     @Transactional
     public Learner createNewLearner(LearnerCreateDTO learnerCreateDTO){
         var learner = new Learner();
+        learner.setUserId(learnerCreateDTO.userId());
         learner.setMainLanguage(learnerCreateDTO.mainLanguage());
         learner.setSubscription(learnerCreateDTO.subscription());
         learner.setSubscriptionActive(false);
+        learner.getTranslators().addAll(translatorRepository.findAll());
 
         return learnerRepository.save(learner);
     }
 
     @Transactional
-    public void addTranslator(long learnerId, long translatorId){
+    public void addTranslator(long userId, long translatorId){
         var translator = translatorRepository.findById(translatorId)
                 .orElseThrow(() -> new EntityNotFoundException(Translator.class.getSimpleName(), String.valueOf(translatorId)));
 
-        var learner = learnerRepository.findById(learnerId)
-                .orElseThrow(() -> new EntityNotFoundException(Learner.class.getSimpleName(), String.valueOf(translatorId)));
+        var learner = learnerRepository.findByUserId(userId)
+                .orElseThrow(() -> new EntityNotFoundException(Learner.class.getSimpleName(), String.valueOf(userId)));
 
         if(learner.getTranslators().contains(translator)){
             throw new EntityDomainException("The learner already uses this Translator");
@@ -46,12 +48,12 @@ public class LearnerService {
     }
 
     @Transactional
-    public void removeTranslator(long learnerId, long translatorId){
+    public void removeTranslator(long userId, long translatorId){
         var translator = translatorRepository.findById(translatorId)
                 .orElseThrow(() -> new EntityNotFoundException(Translator.class.getSimpleName(), String.valueOf(translatorId)));
 
-        var learner = learnerRepository.findById(learnerId)
-                .orElseThrow(() -> new EntityNotFoundException(Learner.class.getSimpleName(), String.valueOf(translatorId)));
+        var learner = learnerRepository.findByUserId(userId)
+                .orElseThrow(() -> new EntityNotFoundException(Learner.class.getSimpleName(), String.valueOf(userId)));
 
         learner.getTranslators().remove(translator);
         learnerRepository.save(learner);

@@ -32,7 +32,7 @@ public class TranslationTest {
     @Disabled("Requires external API calls")
     public void Test() {
         var learner = new Learner();
-        learner.setId(1);
+        learner.setUserId(1L);
         learner.setMainLanguage(Language.ENGLISH.getLanguageCode());
         learner.getTargetLanguages().add(Language.TURKISH.getLanguageCode());
         learner.setSubscription(Subscription.BASIC);

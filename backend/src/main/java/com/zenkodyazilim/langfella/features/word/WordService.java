@@ -7,9 +7,10 @@ import com.zenkodyazilim.langfella.features.word.dtos.WordDTO;
 import com.zenkodyazilim.langfella.features.word.entities.ExampleSentence;
 import com.zenkodyazilim.langfella.features.word.entities.Translation;
 import com.zenkodyazilim.langfella.features.word.entities.Word;
-import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -22,65 +23,87 @@ public class WordService {
         this.wordRepository = wordRepository;
     }
 
-    public List<WordDTO> getWords() {
-        return wordRepository.findAll().stream().map(WordDTO::of).toList();
+    @Transactional(readOnly = true)
+    public List<WordDTO> getWords(long userId) {
+        return wordRepository.findByUserIdOrderByIdDesc(userId).stream().map(WordDTO::of).toList();
     }
 
-    public WordDTO getWordById(long id) {
-        return wordRepository.findById(id)
-                .map(WordDTO::of)
-                .orElseThrow(() -> new EntityNotFoundException(Word.class.getSimpleName(), String.valueOf(id)));
+    @Transactional(readOnly = true)
+    public WordDTO getWordById(long userId, long id) {
+        return WordDTO.of(findWord(userId, id));
     }
 
+    /**
+     * Saves a new word. If the user already has it, adds the new translations and sentence to it instead.
+     */
     @Transactional
-    public Word createWord(CreateWordDTO createWordDTO) {
+    public WordDTO createWord(long userId, CreateWordDTO createWordDTO) {
+        var existing = wordRepository.findFirstByUserIdAndTextIgnoreCaseAndSourceLanguageCodeAndTargetLanguageCode(
+                userId, createWordDTO.text(), createWordDTO.sourceLanguageCode(), createWordDTO.targetLanguageCode());
+        if (existing.isPresent()) {
+            var word = existing.get();
+            addTranslations(word, createWordDTO.translations());
+            createWordDTO.exampleSentence().ifPresent(s -> addExampleSentences(word, Set.of(s)));
+            return WordDTO.of(wordRepository.saveAndFlush(word));
+        }
+
         Word word = new Word(
+                userId,
                 createWordDTO.text(),
                 createWordDTO.sourceLanguageCode(),
                 createWordDTO.targetLanguageCode(),
                 createWordDTO.familiarity().orElse(0));
-
         word.setTranslations(createWordDTO.translations().stream().map(Translation::new).collect(Collectors.toSet()));
 
         if (createWordDTO.articleId().isPresent()) {
             word.setArticleId(createWordDTO.articleId().get());
         }
-
         if (createWordDTO.chapterId().isPresent()) {
             word.setChapterId(createWordDTO.chapterId().get());
         }
 
-        if (createWordDTO.exampleSentence().isPresent()) {
-            word.setExampleSentences(Set.of(new ExampleSentence(createWordDTO.exampleSentence().get())));
-        }
+        createWordDTO.exampleSentence().ifPresent(s ->
+                word.setExampleSentences(new HashSet<>(Set.of(new ExampleSentence(s)))));
 
-        return wordRepository.save(word);
+        return WordDTO.of(wordRepository.save(word));
     }
 
     @Transactional
-    public Word updateWord(long id, UpdateWordDTO updateWordDTO) {
-        var word = wordRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException(Word.class.getSimpleName(), String.valueOf(id)));
-
+    public WordDTO updateWord(long userId, long id, UpdateWordDTO updateWordDTO) {
+        var word = findWord(userId, id);
         updateWordDTO.familiarity().ifPresent(word::setFamiliarity);
-
-        updateWordDTO.translationsToAdd().ifPresent((translations) ->
-                word.getTranslations().addAll(
-                        translations.stream().map(Translation::new).collect(Collectors.toSet())));
-
-        updateWordDTO.exampleSentencesToAdd().ifPresent((exampleSentences) ->
-                word.getExampleSentences().addAll(
-                        exampleSentences.stream().map(ExampleSentence::new).collect(Collectors.toSet())));
-
-        return wordRepository.save(word);
+        updateWordDTO.translationsToAdd().ifPresent(translations -> addTranslations(word, translations));
+        updateWordDTO.exampleSentencesToAdd().ifPresent(sentences -> addExampleSentences(word, sentences));
+        return WordDTO.of(wordRepository.saveAndFlush(word));
     }
 
-    public void deleteWord(long id) {
-        var word = wordRepository.getReferenceById(id);
-        wordRepository.delete(word);
+    @Transactional
+    public void deleteWord(long userId, long id) {
+        wordRepository.delete(findWord(userId, id));
     }
 
-    public List<Word> getWordsByArticleId(long articleId) {
-        return wordRepository.findByArticleId(articleId);
+    @Transactional(readOnly = true)
+    public List<WordDTO> getWordsByArticleId(long userId, long articleId) {
+        return wordRepository.findByUserIdAndArticleId(userId, articleId).stream().map(WordDTO::of).toList();
+    }
+
+    // A word of another user is reported as missing, so that its id reveals nothing.
+    private Word findWord(long userId, long id) {
+        return wordRepository.findByIdAndUserId(id, userId)
+                .orElseThrow(() -> new EntityNotFoundException(Word.class.getSimpleName(), String.valueOf(id)));
+    }
+
+    private static void addTranslations(Word word, Set<String> translations) {
+        var known = word.getTranslations().stream().map(Translation::getText).collect(Collectors.toSet());
+        translations.stream()
+                .filter(t -> !known.contains(t))
+                .forEach(t -> word.addTranslation(new Translation(t)));
+    }
+
+    private static void addExampleSentences(Word word, Set<String> sentences) {
+        var known = word.getExampleSentences().stream().map(ExampleSentence::getText).collect(Collectors.toSet());
+        sentences.stream()
+                .filter(s -> !known.contains(s))
+                .forEach(s -> word.addExampleSentence(new ExampleSentence(s)));
     }
 }

@@ -3,14 +3,15 @@ package com.zenkodyazilim.langfella.features.article;
 import com.zenkodyazilim.langfella.common.exceptions.EntityNotFoundException;
 import com.zenkodyazilim.langfella.features.article.dtos.AddWordToArticleDTO;
 import com.zenkodyazilim.langfella.features.article.dtos.ArticleDTO;
+import com.zenkodyazilim.langfella.features.article.dtos.ArticleDetailDTO;
 import com.zenkodyazilim.langfella.features.article.dtos.CreateArticleDTO;
 import com.zenkodyazilim.langfella.features.article.entities.*;
 import com.zenkodyazilim.langfella.features.article.exceptions.ArticleMustContainAtLeastOneChapterException;
 import com.zenkodyazilim.langfella.features.word.WordService;
 import com.zenkodyazilim.langfella.features.word.dtos.CreateWordDTO;
-import com.zenkodyazilim.langfella.features.word.entities.Word;
-import jakarta.transaction.Transactional;
+import com.zenkodyazilim.langfella.features.word.dtos.WordDTO;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -26,30 +27,45 @@ public class ArticleService {
         this.wordService = wordService;
     }
 
-    public List<ArticleDTO> getArticles() {
-        return articleRepository.findAll()
+    /**
+     * The library: articles that everyone can read.
+     */
+    @Transactional(readOnly = true)
+    public List<ArticleDTO> getLibraryArticles() {
+        return articleRepository.findByOwnerIdIsNull()
                 .stream().map(ArticleDTO::of)
                 .toList();
     }
 
-    public ArticleDTO getArticleById(Long articleId) {
-        return articleRepository.findById(articleId)
-                .map(ArticleDTO::of)
-                .orElseThrow(() -> new EntityNotFoundException(Article.class.getSimpleName(), articleId.toString()));
+    @Transactional(readOnly = true)
+    public List<ArticleDTO> getArticlesOf(long userId) {
+        return articleRepository.findByOwnerId(userId)
+                .stream().map(ArticleDTO::of)
+                .toList();
     }
 
-    public void deleteArticle(Long articleId) {
-        articleRepository.deleteById(articleId);
+    @Transactional(readOnly = true)
+    public ArticleDetailDTO getArticleById(long userId, long articleId) {
+        return ArticleDetailDTO.of(findReadable(userId, articleId));
     }
 
     @Transactional
-    public ArticleDTO createArticle(CreateArticleDTO createArticleDTO) {
+    public void deleteArticle(long userId, long articleId) {
+        var article = articleRepository.findByIdAndOwnerId(articleId, userId)
+                .orElseThrow(() -> articleNotFound(articleId));
+        articleRepository.delete(article);
+    }
+
+    @Transactional
+    public ArticleDTO createArticle(long userId, CreateArticleDTO createArticleDTO) {
         // create article
         var article = Article.CreateByAuthors(
                 createArticleDTO.languageCode(),
                 createArticleDTO.levelCode().orElse(Level.Unabdridged.code()),
                 createArticleDTO.title().orElse("No Title")
         );
+
+        article.setOwnerId(userId);
 
         if (createArticleDTO.chapters() == null || createArticleDTO.chapters().isEmpty()) {
             throw new ArticleMustContainAtLeastOneChapterException();
@@ -77,11 +93,10 @@ public class ArticleService {
     }
 
     @Transactional
-    public Word addWordToArticle(long articleId, AddWordToArticleDTO addWordToArticleDTO) {
-        var article = articleRepository.findById(articleId)
-                .orElseThrow(() -> new EntityNotFoundException(Article.class.getSimpleName(), String.valueOf(articleId)));
+    public WordDTO addWordToArticle(long userId, long articleId, AddWordToArticleDTO addWordToArticleDTO) {
+        var article = findReadable(userId, articleId);
 
-        return wordService.createWord(new CreateWordDTO(
+        return wordService.createWord(userId, new CreateWordDTO(
                 addWordToArticleDTO.text(),
                 article.getLanguageCode(),
                 addWordToArticleDTO.targetLanguageCode(),
@@ -93,7 +108,16 @@ public class ArticleService {
         ));
     }
 
-    public List<Word> getArticleWords(long articleId) {
-        return wordService.getWordsByArticleId(articleId);
+    public List<WordDTO> getArticleWords(long userId, long articleId) {
+        return wordService.getWordsByArticleId(userId, articleId);
+    }
+
+    private Article findReadable(long userId, long articleId) {
+        return articleRepository.findReadable(articleId, userId)
+                .orElseThrow(() -> articleNotFound(articleId));
+    }
+
+    private static EntityNotFoundException articleNotFound(long articleId) {
+        return new EntityNotFoundException(Article.class.getSimpleName(), String.valueOf(articleId));
     }
 }

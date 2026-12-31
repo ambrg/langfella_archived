@@ -7,5 +7,10 @@ import java.util.Optional;
 
 public interface TranslationServiceGateway {
     String getServiceName();
+
+    /**
+     * False when the settings of this service are missing, for example its API key.
+     */
+    boolean isConfigured();
     Optional<TranslationDTO> translate(TranslationRequest translationRequest);
 }
