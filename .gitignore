@@ -43,3 +43,8 @@ Thumbs.db
 documentation
 ios
 android
+
+# Claude Code (local only)
+/.claude/
+/CLAUDE.md
+/CLAUDE.local.md
