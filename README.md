@@ -2,28 +2,34 @@
 
 Langfella is a language-learning app for reading in a foreign language. Import an EPUB or pick an article from the library, select a word to translate it, listen to the chapter, and save words to review as flashcards.
 
-This repository is a fork of [sasavas/langfella_archived](https://github.com/sasavas/langfella_archived) and contains the frontend only.
+This repository is a fork of [sasavas/langfella_archived](https://github.com/sasavas/langfella_archived). The `backend/` folder comes from [sasavas/langfellaapi](https://github.com/sasavas/langfellaapi).
 
 ## Stack
 
-Angular 17 (standalone components, server-side rendering), Angular Material, and Capacitor 5 for Android and iOS. Tests run on Karma and Jasmine.
+- Frontend: Angular 17 (standalone components, server-side rendering), Angular Material, and Capacitor 5 for Android and iOS. Tests run on Karma and Jasmine.
+- Backend: Java 21, Spring Boot 3, and an H2 database in a local file.
 
 ## Getting started
 
-You need Node.js 22 and Chrome (for the tests).
+You need Node.js 22, Java 21 and Chrome (for the tests).
+
+Start the backend, which listens on <http://localhost:8000>:
+
+```bash
+cd backend
+./mvnw spring-boot:run
+```
+
+Start the frontend in a second terminal:
 
 ```bash
 npm ci
 npm run dev
 ```
 
-The app opens at <http://localhost:4200>. `npm run dev` also makes it reachable from other devices on your network.
+The app opens at <http://localhost:4200>. `npm run dev` also makes it reachable from other devices on your network, but login only works on the computer that runs the backend.
 
-### Backend
-
-The app needs a separate REST API, which is not part of this repository. Without it the public pages load, but login, articles, translation and saved words do not work.
-
-The API address is `apiBaseUrl` in `src/environments/environment.ts` (development) and `src/environments/environment.prod.ts` (production). Both currently point to `http://localhost:8000`.
+Translations need an API key. See [backend/README.md](backend/README.md).
 
 ## Build and test
 
@@ -31,6 +37,7 @@ The API address is `apiBaseUrl` in `src/environments/environment.ts` (developmen
 npm run build
 npm start
 npx ng test --watch=false --browsers=ChromeHeadless
+cd backend && ./mvnw package
 ```
 
 `npm start` serves the production build at <http://localhost:4000>.
