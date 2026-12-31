@@ -31,6 +31,8 @@ export class ChapterComponent {
 
   translationDialog: boolean = false;
   playingAudio: boolean = false;
+  private utterance?: SpeechSynthesisUtterance;
+  private nextSentenceTimer?: ReturnType<typeof setTimeout>;
 
   androidTranslation: any = null;
   maxCharAndroid: boolean = false;
@@ -45,7 +47,7 @@ export class ChapterComponent {
 
   close() {
     this.closingEvent.emit(true);
-    window.speechSynthesis.cancel();
+    this.cancelSpeech();
   }
 
   ngOnInit() {
@@ -72,7 +74,7 @@ export class ChapterComponent {
     this.maxCharAndroid = false;
     this.showAndroidTranslation = false;
 
-    window.speechSynthesis.cancel();
+    this.cancelSpeech();
   }
 
 
@@ -264,8 +266,17 @@ export class ChapterComponent {
   }
 
   stopSpeakText(){
-    window.speechSynthesis.pause();
+    this.cancelSpeech();
     this.playingAudio = false;
+  }
+
+  private cancelSpeech() {
+    // Between two sentences nothing is being spoken, but the next one is already scheduled
+    clearTimeout(this.nextSentenceTimer);
+    if (this.utterance) {
+      this.utterance.onend = null;
+    }
+    window.speechSynthesis.cancel();
   }
 
   speakText(): void {
@@ -273,6 +284,7 @@ export class ChapterComponent {
       if (index >= this.chapterData.contents.length) {
         this.currentSectionIndex = null;
         this.playingAudio = false
+        this.cdRef.detectChanges(); // speech events don't trigger change detection
         return;
       }
       this.playingAudio = true
@@ -292,12 +304,13 @@ export class ChapterComponent {
 
         const sentence = sentences[sentenceIndex];
         const utterance = new SpeechSynthesisUtterance(sentence);
+        this.utterance = utterance;
         utterance.lang = this.translationConfig.defaultSpeechLanguage;
         utterance.rate = .8;
         utterance.lang = this.translationConfig.defaultSpeechLanguage;
 
         utterance.onend = () => {
-          setTimeout(() => {
+          this.nextSentenceTimer = setTimeout(() => {
             sentenceIndex++;
             speakSentence();
           }, 500);
