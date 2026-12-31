@@ -21,7 +21,7 @@ describe('AuthService logout', () => {
     http.verify();
   });
 
-  const logoutRequest = () => http.expectOne((request) => request.url.endsWith('/Users/logout'));
+  const logoutRequest = () => http.expectOne((request) => request.url.endsWith('/api/auth/logout'));
 
   it('should end the local session when the request succeeds', () => {
     service.logout().subscribe();

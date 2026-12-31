@@ -33,11 +33,10 @@ export class SignUpComponent {
   password: string = "";
   username: string = "";
   error: string = "";
-  signupSuccess: boolean = false;
   loading: boolean = false;
 
   emailFormControl = new FormControl('', [Validators.required, Validators.email]);
-  passFormControl = new FormControl('', [Validators.required]);
+  passFormControl = new FormControl('', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]);
   unameFormControl = new FormControl('', [Validators.required, Validators.minLength(4)])
 
   matcher = new MyErrorStateMatcher();
@@ -48,11 +47,14 @@ export class SignUpComponent {
   ){}
 
    submit(){
+     if (this.emailFormControl.invalid || this.passFormControl.invalid || this.unameFormControl.invalid) {
+       return;
+     }
      this.loading = true;
      this.error = '';
      this.authService.signup(this.email, this.password, this.username).subscribe({
-       next: (response) => {
-         this.signupSuccess = true;
+       next: () => {
+         this.router.navigate(['/app']);
          this.loading = false;
        },
        error: (err) => {

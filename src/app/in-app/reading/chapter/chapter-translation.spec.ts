@@ -37,7 +37,7 @@ describe('ChapterComponent translation', () => {
   };
 
   const respond = (index: number, translation: string) => {
-    responses[index].next([{ translatorName: 'test', translation }]);
+    responses[index].next([{ translation }]);
     fixture.detectChanges();
   };
 

@@ -4,10 +4,8 @@ export interface UserWord {
     targetLanguageCode?: string;
     translations?: string[];
     exampleSentence?: string;
-    familiarityLevel?: string;
   }
 
   export interface TranslationResult {
-    translatorName: string;
     translation: string;
   }

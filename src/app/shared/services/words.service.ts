@@ -10,7 +10,7 @@ import {
     providedIn: 'root',
   })
   export class WordsService {
-    private wordsUrl = `${serverConfig.baseUrl}/Words` as const;
+    private wordsUrl = `${serverConfig.baseUrl}/api/words` as const;
 
     constructor(private http: HttpClient){}
 

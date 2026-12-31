@@ -5,6 +5,7 @@ import { CommonModule } from '@angular/common';
 import { TranslationService } from '../../../shared/services/translations.service';
 import { MatIconModule } from '@angular/material/icon';
 import { UserWord } from '../../../shared/models/word';
+import { errorMessage } from '../../../shared/services/error-message';
 import { APP_CONSTANTS } from '../../../shared/constants/app.constants';
 import { Subscription } from 'rxjs';
 @Component({
@@ -212,12 +213,11 @@ export class ChapterComponent {
           targetLanguageCode: this.translationConfig.targetLanguageCode,
           translations: this.translated,
           exampleSentence: text,
-          familiarityLevel: "New",
         }
       },
       error: (err) => {
         //TO DO: SWITCH CASE ALL ERRORS
-        this.error = err.detail;
+        this.error = errorMessage(err);
         alert(this.error);
       }
     });
