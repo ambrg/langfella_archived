@@ -18,16 +18,23 @@ import java.util.Optional;
 class RefreshTokenService {
     private final RefreshTokenRepository repository;
     private final Duration lifetime;
+    private final boolean secureCookie;
     private final SecureRandom random = new SecureRandom();
 
     RefreshTokenService(RefreshTokenRepository repository,
-                        @Value("${spring.app.refreshTokenLifetime}") Duration lifetime) {
+                        @Value("${spring.app.refreshTokenLifetime}") Duration lifetime,
+                        @Value("${spring.app.secureCookie}") boolean secureCookie) {
         this.repository = repository;
         this.lifetime = lifetime;
+        this.secureCookie = secureCookie;
     }
 
     Duration getLifetime() {
         return lifetime;
+    }
+
+    boolean isSecureCookie() {
+        return secureCookie;
     }
 
     @Transactional
