@@ -3,6 +3,7 @@ import { ReadingListItemComponent } from '../reading-list-item/reading-list-item
 import { LogoBasicComponent } from '../../shared/components/logo-basic/logo-basic.component';
 import { Article } from '../../shared/models/articles';
 import { ArticleService } from '../../shared/services/articles.service';
+import { errorMessage } from '../../shared/services/error-message';
 import { AuthService } from '../../shared/services/auth.service';
 import { Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
@@ -49,8 +50,8 @@ export class MainScreenComponent {
           this.importedArticles = importedArticles;
         },
         error: (err) => {
-          this.error = err;
-          alert(err);
+          this.error = errorMessage(err);
+          alert(this.error);
         }
       });
   }

@@ -20,6 +20,8 @@
                     {{item}}
                 </li>
             }
+        }@else if(translatedText){
+            <li>No translation found</li>
         }@else{
             <li class="loading_grad">
             </li>
@@ -44,8 +46,13 @@
     <div class="actions">
         <mat-icon class="material-icons-outlined clickable" (click)="speakText()" fontIcon="volume_down_black"></mat-icon>
         <div (click)="addWord()" class="add_icon ms-auto">
-            <mat-icon class="material-icons-outlined me-1 clickable" aria-hidden="false" fontIcon="add"></mat-icon>
-            Add to Words
+            @if(saveState === 'saved'){
+                <mat-icon class="material-icons-outlined me-1" fontIcon="check"></mat-icon>
+                Saved
+            }@else{
+                <mat-icon class="material-icons-outlined me-1 clickable" fontIcon="add"></mat-icon>
+                Add to Words
+            }
         </div>
         
     </div>

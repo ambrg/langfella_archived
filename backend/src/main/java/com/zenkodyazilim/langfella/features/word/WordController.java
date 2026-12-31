@@ -1,9 +1,9 @@
 package com.zenkodyazilim.langfella.features.word;
 
+import com.zenkodyazilim.langfella.common.security.CurrentUser;
 import com.zenkodyazilim.langfella.features.word.dtos.CreateWordDTO;
 import com.zenkodyazilim.langfella.features.word.dtos.UpdateWordDTO;
 import com.zenkodyazilim.langfella.features.word.dtos.WordDTO;
-import com.zenkodyazilim.langfella.features.word.entities.Word;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,39 +15,39 @@ import java.util.List;
 @RequestMapping("/api/words")
 public class WordController {
     private final WordService wordService;
+    private final CurrentUser currentUser;
 
-    public WordController(WordService wordService) {
+    public WordController(WordService wordService, CurrentUser currentUser) {
         this.wordService = wordService;
+        this.currentUser = currentUser;
     }
 
     @GetMapping
     public ResponseEntity<List<WordDTO>> getWords() {
-        return ResponseEntity.ok(wordService.getWords());
+        return ResponseEntity.ok(wordService.getWords(currentUser.id()));
     }
 
     @GetMapping("{id}")
     public ResponseEntity<WordDTO> getWordById(@PathVariable("id") long id) {
-        return ResponseEntity.ok(wordService.getWordById(id));
+        return ResponseEntity.ok(wordService.getWordById(currentUser.id(), id));
     }
 
     @PostMapping
-    public ResponseEntity<Word> createWord(@Valid @RequestBody CreateWordDTO createWordDTO) {
-        var word = wordService.createWord(createWordDTO);
+    public ResponseEntity<WordDTO> createWord(@Valid @RequestBody CreateWordDTO createWordDTO) {
+        var word = wordService.createWord(currentUser.id(), createWordDTO);
         return new ResponseEntity<>(word, HttpStatus.CREATED);
     }
 
-    //TODO Update this endpoint to accept both adding and updating (combine with createWord endpoint)
-    // in the service, if the word already exists then just add the new translations and example sentences.
     @PutMapping("{id}")
-    public ResponseEntity<Word> updateWord(@PathVariable("id") long id,
+    public ResponseEntity<WordDTO> updateWord(@PathVariable("id") long id,
                                            @Valid @RequestBody UpdateWordDTO updateWordDTO) {
-        var updatedWord = wordService.updateWord(id, updateWordDTO);
+        var updatedWord = wordService.updateWord(currentUser.id(), id, updateWordDTO);
         return ResponseEntity.ok(updatedWord);
     }
 
     @DeleteMapping("{id}")
     public ResponseEntity<Void> deleteWord(@PathVariable("id") long id) {
-        wordService.deleteWord(id);
+        wordService.deleteWord(currentUser.id(), id);
         return ResponseEntity.noContent().build();
     }
 }

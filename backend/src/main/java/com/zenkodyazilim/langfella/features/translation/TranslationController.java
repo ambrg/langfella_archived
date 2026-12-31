@@ -1,5 +1,6 @@
 package com.zenkodyazilim.langfella.features.translation;
 
+import com.zenkodyazilim.langfella.common.security.CurrentUser;
 import com.zenkodyazilim.langfella.features.translation.dtos.TranslationDTO;
 import com.zenkodyazilim.langfella.features.translation.dtos.TranslationRequest;
 import jakarta.validation.Valid;
@@ -17,13 +18,11 @@ import java.util.Set;
 @AllArgsConstructor
 public class TranslationController {
     private final TranslationService translationService;
+    private final CurrentUser currentUser;
 
     @PostMapping
     public ResponseEntity<Set<TranslationDTO>> translate(@Valid @RequestBody TranslationRequest translationRequest) {
-        //TODO
-        var learnerId = 1L;
-
-        var result = translationService.translate(learnerId, translationRequest);
+        var result = translationService.translate(currentUser.id(), translationRequest);
         return ResponseEntity.ok(result);
     }
 }

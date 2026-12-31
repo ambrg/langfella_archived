@@ -15,14 +15,11 @@ public class LearnerServiceApi {
     private final LearnerRepository learnerRepository;
     private final LearnerService learnerService;
 
-    public List<Translator> getLearnerTranslators(long learnerId) {
-        var learner = learnerRepository.findById(learnerId).orElseThrow();
+    public List<Translator> getLearnerTranslators(long userId) {
+        var learner = learnerRepository.findByUserId(userId).orElseThrow();
         return learner.getTranslators().stream().map(t -> new Translator(t.getName())).toList();
     }
 
-    /**
-     * expect userId, relate learner to user
-     */
     @Transactional
     public void createNewLearner(LearnerCreateDTO dto){
         learnerService.createNewLearner(dto);

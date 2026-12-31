@@ -12,6 +12,8 @@ import com.zenkodyazilim.langfella.features.word.entities.Translation;
 import com.zenkodyazilim.langfella.features.word.entities.Word;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.Test;
+import com.zenkodyazilim.langfella.common.security.UserRepository;
+import com.zenkodyazilim.langfella.integration.TestUsers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -27,6 +29,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -42,6 +45,9 @@ public class WordControllerUpdateTest {
     private MockMvc mockMvc;
 
     @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
     private WordRepository wordRepository;
 
     @Autowired
@@ -51,6 +57,7 @@ public class WordControllerUpdateTest {
     @Transactional
     @DirtiesContext
     public void testAddingWord() throws Exception {
+        TestUsers.save(userRepository, "user");
         CreateWordDTO wordDTO = new CreateWordDTO(
                 "word",
                 "en",
@@ -81,6 +88,7 @@ public class WordControllerUpdateTest {
     public void testUpdateWord() throws Exception {
         // save the word
         Word word = new Word();
+        word.setUserId(TestUsers.save(userRepository, "user"));
         word.setText("word");
         word.setSourceLanguageCode("en");
         word.setTargetLanguageCode("fr");
@@ -111,5 +119,30 @@ public class WordControllerUpdateTest {
                 .getContentAsString();
 
         System.out.println(result);
+    }
+
+    @Test
+    @Transactional
+    @DirtiesContext
+    public void testSavingAWordAgainAddsToTheFirstOne() throws Exception {
+        TestUsers.save(userRepository, "user");
+        saveWord("Bank", "banka", "I went to the Bank.");
+        saveWord("bank", "k\u0131y\u0131", "We sat on the river bank.");
+        saveWord("bank", "banka", "I went to the Bank.");
+
+        mockMvc.perform(get("/api/words"))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].translations.length()").value(2))
+                .andExpect(jsonPath("$[0].exampleSentences.length()").value(2));
+    }
+
+    private void saveWord(String text, String translation, String sentence) throws Exception {
+        mockMvc.perform(post("/api/words")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"text": "%s", "sourceLanguageCode": "en", "targetLanguageCode": "tr",
+                                 "translations": ["%s"], "exampleSentence": "%s"}
+                                """.formatted(text, translation, sentence)))
+                .andExpect(status().isCreated());
     }
 }

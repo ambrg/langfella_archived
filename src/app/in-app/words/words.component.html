@@ -1,7 +1,7 @@
 <div class="header">
     <app-logo-basic class="logo"></app-logo-basic>
     <div [routerLink]="['/app']" routerLinkActive="router-link-active" class="logout clickable"><mat-icon class="material-icons-outlined ms-2 me-1" aria-hidden="false" aria-label="Example home icon" fontIcon="arrow_back"></mat-icon> Home</div>
-    <button (click)="flashcard()" class="ea_button justify-content-center ms-auto bg_tertiary c_white">
+    <button (click)="flashcard()" [disabled]="!words.length" class="ea_button justify-content-center ms-auto bg_tertiary c_white">
         <mat-icon class="material-icons-outlined me-2" aria-hidden="false" aria-label="Example home icon" fontIcon="content_copy"></mat-icon>
         Flashcards
     </button>
@@ -17,9 +17,9 @@
             <div class="translations">
                 @for(translation of word.translations; track $index){
                     @if($index >= 1){
-                        <span> / </span> <span> {{translation}} </span>
+                        <span> / </span> <span> {{translation.text}} </span>
                     }@else{
-                        <span> {{translation}} </span>
+                        <span> {{translation.text}} </span>
                     }
 
                 }
@@ -38,7 +38,7 @@
                 @if(playCardResult){
                     @for(translation of flashCard.translations; track $index){
                        <span>
-                        {{translation}}
+                        {{translation.text}}
                        </span> 
                     }
                 }@else{

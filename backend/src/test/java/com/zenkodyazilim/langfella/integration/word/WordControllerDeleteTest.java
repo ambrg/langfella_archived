@@ -10,6 +10,8 @@ import com.zenkodyazilim.langfella.features.word.entities.Word;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import com.zenkodyazilim.langfella.common.security.UserRepository;
+import com.zenkodyazilim.langfella.integration.TestUsers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -28,26 +30,31 @@ public class WordControllerDeleteTest {
     private MockMvc mockMvc;
 
     @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
     private WordRepository wordRepository;
+
+    private long wordId;
 
     @BeforeEach
     public void setUp() {
         // Populate the database with a word entry
         Word word = new Word();
-        word.setId(1L);
+        word.setUserId(TestUsers.save(userRepository, "user"));
         word.setText("Test");
-        wordRepository.save(word);
+        wordId = wordRepository.save(word).getId();
     }
 
     @Test
     @Transactional
     public void testDeleteWord() throws Exception {
         // Perform the delete request and expect a 204 No Content status
-        mockMvc.perform(delete("/api/words/{id}", 1L))
+        mockMvc.perform(delete("/api/words/{id}", wordId))
                 .andExpect(status().isNoContent());
 
         // Verify that the word has been deleted from the repository
-        boolean wordExists = wordRepository.existsById(1L);
+        boolean wordExists = wordRepository.existsById(wordId);
         assertFalse(wordExists, "The word should have been deleted from the database.");
 
     }
@@ -59,7 +66,7 @@ public class WordControllerDeleteTest {
 
         // Perform the delete request and expect a 404 Not Found status
         mockMvc.perform(delete("/api/words/{id}", nonExistentWordId))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isNotFound());
     }
 }
 

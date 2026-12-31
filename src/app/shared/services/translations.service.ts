@@ -10,8 +10,7 @@ import {
     providedIn: 'root',
   })
   export class TranslationService {
-    private getArticlesUrl = `${serverConfig.baseUrl}/Articles` as const;
-    private postTranslateUrl = `${serverConfig.baseUrl}/Translations/Translate` as const;
+    private postTranslateUrl = `${serverConfig.baseUrl}/api/translations` as const;
 
     constructor(private http: HttpClient) {}
 
@@ -28,9 +27,9 @@ import {
       };
 
       let translate = {
-        text,
-        sourceLanguageCode: source,
-        targetLanguageCode: target,
+        word: text,
+        sourceLanguage: source,
+        targetLanguage: target,
       }
 
       return this.http.post<any>(request.url, translate, {

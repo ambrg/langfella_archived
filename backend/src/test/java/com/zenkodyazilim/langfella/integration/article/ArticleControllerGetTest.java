@@ -9,6 +9,8 @@ import com.zenkodyazilim.langfella.features.article.entities.Level;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import com.zenkodyazilim.langfella.common.security.UserRepository;
+import com.zenkodyazilim.langfella.integration.TestUsers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.autoconfigure.cache.CacheAutoConfiguration;
@@ -36,7 +38,12 @@ public class ArticleControllerGetTest {
     private MockMvc mockMvc;
 
     @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
     private ArticleService articleService;
+
+    private long articleId;
 
     @BeforeEach
     public void setUp() {
@@ -50,21 +57,22 @@ public class ArticleControllerGetTest {
                         "This is the story of chapter 1"
                 ))
         );
-        articleService.createArticle(createArticleDTO);
+        articleId = articleService.createArticle(TestUsers.save(userRepository, "user"), createArticleDTO).id();
     }
 
     @Test
     @DirtiesContext
     public void testChapterTextIsStillThereAfterReloading() throws Exception {
-        mockMvc.perform(get("/api/articles"))
+        mockMvc.perform(get("/api/articles/" + articleId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].chapterSummaries[0].summary").value("This is the story of chapter 1"));
+                .andExpect(jsonPath("$.chapters[0].contents[0].tag").value("p"))
+                .andExpect(jsonPath("$.chapters[0].contents[0].content").value("This is the story of chapter 1"));
     }
 
     @Test
     @DirtiesContext
     public void testGetArticles() throws Exception {
-        mockMvc.perform(get("/api/articles"))
+        mockMvc.perform(get("/api/articles/mine"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(jsonPath("$.length()").value(1));
@@ -74,11 +82,11 @@ public class ArticleControllerGetTest {
     @DirtiesContext
     public void testGetById() throws Exception {
         // Now, test getting the article by ID
-        var result = mockMvc.perform(get("/api/articles/" + 1))
+        var result = mockMvc.perform(get("/api/articles/" + articleId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.id").value(articleId))
                 .andExpect(jsonPath("$.title").value("Test Title"))
-                .andExpect(jsonPath("$.chapterSummaries.length()").value(1))
+                .andExpect(jsonPath("$.chapters.length()").value(1))
                 .andExpect(jsonPath("$.authors.length()").value(1))
                 .andReturn()
                 .getResponse()

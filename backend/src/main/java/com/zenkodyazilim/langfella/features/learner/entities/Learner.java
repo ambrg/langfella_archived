@@ -16,6 +16,8 @@ import java.util.List;
 @NoArgsConstructor
 public class Learner extends BaseEntity {
 
+    private Long userId;
+
     @Enumerated(EnumType.STRING)
     private Subscription subscription;
 

@@ -1,4 +1,3 @@
-@if (!signupSuccess) {
   <h5>
     Sign Up
   </h5>
@@ -35,6 +34,9 @@
         @if (passFormControl.hasError('required')) {
           <mat-error>Password is <strong>required</strong></mat-error>
         }
+        @if (passFormControl.hasError('minlength') || passFormControl.hasError('maxlength')) {
+          <mat-error>Between <strong>8</strong> and <strong>72</strong> characters</mat-error>
+        }
       </mat-form-field>
       @if (error) {
         <p class="text-danger" role="alert">{{error}}</p>
@@ -45,20 +47,6 @@
       <span>Already have a user?</span>
       <a [routerLink]="['/lobby/login']" routerLinkActive="router-link-active"  class="ms-auto">Login</a>
   </div>
-} @else {
-
-  <h5>
-    You've Successfully Registered!
-  </h5>
-  <p>
-    Thank you, {{username}}! Your registration has been completed. <br><br>
-    To complete the activation process, please click on the activation link we've sent to your <b>email address</b> <br><br>
-    <!-- If you can't find the email, please check your spam folder or click [here] to resend the activation email. -->
-  </p>
-
-
-  <button mat-raised-button class="ea_button w-100 justify-content-center bg_tertiary c_white" color="primary" [routerLink]="['/lobby/login']">Go to Login</button>
-}
 
 @if(loading){
   <app-loading></app-loading>

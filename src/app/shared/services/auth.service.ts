@@ -3,8 +3,10 @@ import {
   HttpErrorResponse,
 } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, catchError, tap, throwError } from 'rxjs';
+import { Router } from '@angular/router';
+import { BehaviorSubject, Observable, catchError, finalize, map, shareReplay, tap, throwError } from 'rxjs';
 import { User } from '../models/user';
+import { errorMessage } from './error-message';
 import serviceConfig from './service-config';
 
 @Injectable({
@@ -14,9 +16,11 @@ export class AuthService {
   private resetLink = `${serviceConfig.baseUrl}/Users/resetPassword`;
   private verifyPassLink = `${serviceConfig.baseUrl}/Users/verifyPasswordReset`;
   private verifyLink = `${serviceConfig.baseUrl}/Users/verify`;
-  private registerlink = `${serviceConfig.baseUrl}/Users/register`;
-  private loginlink = `${serviceConfig.baseUrl}/Users/login`;
-  private logoutLink = `${serviceConfig.baseUrl}/Users/logout`;
+  private registerlink = `${serviceConfig.baseUrl}/api/auth/register`;
+  private loginlink = `${serviceConfig.baseUrl}/api/auth/login`;
+  private logoutLink = `${serviceConfig.baseUrl}/api/auth/logout`;
+  private refreshLink = `${serviceConfig.baseUrl}/api/auth/refresh`;
+  private refreshRequest?: Observable<string>;
   user = new BehaviorSubject<User | null>(null);
 
   get token(): string {
@@ -26,13 +30,13 @@ export class AuthService {
 
     return JSON.parse(localStorage.getItem('user') || '{}')._jwt || '';
   }
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private router: Router) {}
 
   logout() {
     // End the local session even if the request fails (e.g. the token has expired),
     // otherwise the user would still be logged in on this device.
     return this.http
-      .get<any>(this.logoutLink)
+      .post<void>(this.logoutLink, null, { withCredentials: true })
       .pipe(
         tap({
           next: () => this.clearSession(),
@@ -40,6 +44,29 @@ export class AuthService {
         }),
         catchError(this.rhandleError)
       );
+  }
+
+  /**
+   * Gets a new token with the refresh cookie. Requests that fail at the same time share one refresh.
+   * When the session is over, ends it here too and goes to the login page.
+   */
+  refresh(): Observable<string> {
+    this.refreshRequest ??= this.http
+      .post<any>(this.refreshLink, null, { withCredentials: true })
+      .pipe(
+        tap((response) => this.handleUser(response.email, response.userId, response.jwt)),
+        map((response) => response.jwt as string),
+        catchError((error: HttpErrorResponse) => {
+          if (error.status === 401) {
+            this.clearSession();
+            this.router.navigate(['/lobby/login']);
+          }
+          return throwError(() => error);
+        }),
+        finalize(() => (this.refreshRequest = undefined)),
+        shareReplay(1)
+      );
+    return this.refreshRequest;
   }
 
   resetPassword(email: string) {
@@ -64,11 +91,11 @@ export class AuthService {
       .post<any>(this.loginlink, {
         email: email,
         password: password,
-      })
+      }, { withCredentials: true })
       .pipe(
         catchError(this.rhandleError),
         tap((response) => {
-          this.handleUser(email, response.userId, response.jwt);
+          this.handleUser(response.email, response.userId, response.jwt);
         })
       );
   }
@@ -81,9 +108,9 @@ export class AuthService {
       userName,
     };
 
-    return this.http.post<any>(this.registerlink, payload).pipe(
+    return this.http.post<any>(this.registerlink, payload, { withCredentials: true }).pipe(
       tap((response) => {
-        this.handleUser(email, response.userId, response.jwt);
+        this.handleUser(response.email, response.userId, response.jwt);
       }),
       catchError(this.rhandleError)
     );
@@ -134,33 +161,8 @@ export class AuthService {
     }
   }
 
-  private readonly rhandleError = (error: HttpErrorResponse) => {
-    const rawError = error.error;
-
-    if (typeof rawError === 'string' && rawError.trim()) {
-      return throwError(() => rawError);
-    }
-
-    if (rawError && typeof rawError === 'object') {
-      if ('detail' in rawError && typeof rawError.detail === 'string') {
-        return throwError(() => rawError.detail);
-      }
-
-      if ('title' in rawError && typeof rawError.title === 'string') {
-        return throwError(() => rawError.title);
-      }
-    }
-
-    if (error.status === 0) {
-      return throwError(() => 'Network/CORS error: the API is unreachable or blocked by the browser.');
-    }
-
-    if (error.message) {
-      return throwError(() => error.message);
-    }
-
-    return throwError(() => 'An unknown error occurred.');
-  };
+  private readonly rhandleError = (error: HttpErrorResponse) =>
+    throwError(() => errorMessage(error));
 
   private clearSession() {
     this.user.next(null);

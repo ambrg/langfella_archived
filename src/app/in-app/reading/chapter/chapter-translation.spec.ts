@@ -37,7 +37,7 @@ describe('ChapterComponent translation', () => {
   };
 
   const respond = (index: number, translation: string) => {
-    responses[index].next([{ translatorName: 'test', translation }]);
+    responses[index].next([{ translation }]);
     fixture.detectChanges();
   };
 
@@ -99,6 +99,13 @@ describe('ChapterComponent translation', () => {
     expect(wordsService.postWord).toHaveBeenCalledOnceWith(
       jasmine.objectContaining({ text: 'hello', exampleSentence: 'hello', translations: ['merhaba'] })
     );
+  });
+
+  it('should not add the next word when the selection ends with a space', () => {
+    create('Windows');
+    clickWord('hello ');
+
+    expect(component.translation).toBe('hello');
   });
 
   it('should not show a late translation under the next word', () => {

@@ -17,6 +17,8 @@ import java.util.Set;
 @Entity
 @NoArgsConstructor
 public class Word extends BaseEntity {
+    @Column(nullable = false)
+    private Long userId;
     private String text;
     private String sourceLanguageCode;
     private String targetLanguageCode;
@@ -33,10 +35,12 @@ public class Word extends BaseEntity {
     private Set<ExampleSentence> exampleSentences = new HashSet<>();
 
     public Word(
+            long userId,
             String text,
             String sourceLanguageCode,
             String targetLanguageCode,
             int familiarity) {
+        this.userId = userId;
         this.text = text;
         this.sourceLanguageCode = sourceLanguageCode;
         this.targetLanguageCode = targetLanguageCode;

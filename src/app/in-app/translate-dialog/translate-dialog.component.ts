@@ -2,6 +2,7 @@ import { Component, EventEmitter, Input, MissingTranslationStrategy, Output, 	Si
 import { MatIconModule } from '@angular/material/icon';
 import { WordsService } from '../../shared/services/words.service';
 import { TranslationResult, UserWord } from '../../shared/models/word';
+import { errorMessage } from '../../shared/services/error-message';
 import { APP_CONSTANTS } from '../../shared/constants/app.constants';
 
 @Component({
@@ -16,18 +17,21 @@ export class TranslateDialogComponent {
   @Output() closingEvent = new EventEmitter<boolean>();
   @Input() userWord: UserWord = {}
   @Input() translateText: string = "";
-  @Input() translatedText: TranslationResult[] = [];
+  /** null until the translation arrives, empty when there is none */
+  @Input() translatedText: TranslationResult[] | null = null;
 
   constructor(
     private wordService: WordsService
     ){}
 
   error: any;
+  saveState: 'idle' | 'saving' | 'saved' = 'idle';
   translatedList: any[] = [];
   private readonly translationConfig = APP_CONSTANTS.translation;
 
 	ngOnChanges(changes: SimpleChanges) {
     this.translatedList = [];
+    this.saveState = 'idle';
     if (changes.translatedText?.currentValue) {
         this.translatedList = [...new Set(changes.translatedText.currentValue.map((t: TranslationResult) => t.translation))];
     }
@@ -48,19 +52,20 @@ export class TranslateDialogComponent {
 
   addWord(){
     // Nothing to save until the translation has arrived
-    if (!this.translatedList.length) {
+    if (!this.translatedList.length || this.saveState !== 'idle') {
       return;
     }
+    this.saveState = 'saving';
 
     this.userWord.translations = this.translatedList
-    console.log(this.userWord);
     this.wordService.postWord(this.userWord).subscribe({
-      next: (response) => {
-        console.log(response);
+      next: () => {
+        this.saveState = 'saved';
       },
       error: (err) => {
         //TO DO: SWITCH CASE ALL ERRORS
-        this.error = err.detail;
+        this.saveState = 'idle';
+        this.error = errorMessage(err);
         alert(this.error);
       }
     });
@@ -70,7 +75,7 @@ export class TranslateDialogComponent {
   close() {
 		this.closingEvent.emit(true);
     this.translateText = "";
-    this.translatedText = [];
+    this.translatedText = null;
     this.translatedList = [];
 	}
 }

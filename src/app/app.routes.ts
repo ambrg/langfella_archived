@@ -8,8 +8,6 @@ import { LoginComponent } from './onboarding/login/login.component';
 import { SignUpComponent } from './onboarding/sign-up/sign-up.component';
 import { ReadingComponent } from './in-app/reading/reading.component';
 import { SiteComponent } from './onboarding/site/site.component';
-import { VerificationComponent } from './onboarding/verification/verification.component';
-import { ResetPasswordComponent } from './onboarding/reset-password/reset-password.component';
 import { authChildGuard, authGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
@@ -39,8 +37,6 @@ export const routes: Routes = [
     children: [
       { path: 'login', component: LoginComponent },
       { path: 'signup', component: SignUpComponent },
-      { path: 'verification/:verifyId', component: VerificationComponent },
-      { path: 'resetPassword/:verificationCode', component: ResetPasswordComponent },
     ],
   },
 ];

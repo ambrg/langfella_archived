@@ -11,8 +11,8 @@ import serverConfig from "./service-config"
   providedIn: 'root',
 })
 export class ArticleService {
-  private getArticlesUrl = `${serverConfig.baseUrl}/Articles` as const;
-  private getLearnerArticlesUrl = `${serverConfig.baseUrl}/Learner/Articles` as const;
+  private getArticlesUrl = `${serverConfig.baseUrl}/api/articles` as const;
+  private getLearnerArticlesUrl = `${serverConfig.baseUrl}/api/articles/mine` as const;
   private importEpubUrl = `${serverConfig.baseUrl}/Epub/importEpubBookFromFile` as const;
 
   constructor(private http: HttpClient) {}

@@ -16,6 +16,10 @@ import java.util.*;
 @Setter
 @NoArgsConstructor
 public class Article extends BaseEntity {
+    /**
+     * The user who added this article, or null for the library that everyone can read.
+     */
+    private Long ownerId;
     private String languageCode;
 
     private String title;
@@ -30,6 +34,7 @@ public class Article extends BaseEntity {
 
     @OneToMany(mappedBy = "article", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
+    @OrderBy("id")
     private List<Chapter> chapters = new ArrayList<>();
 
     private int wordCount;

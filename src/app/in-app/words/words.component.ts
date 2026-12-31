@@ -3,6 +3,7 @@ import { WordsService } from '../../shared/services/words.service';
 import { LogoBasicComponent } from '../../shared/components/logo-basic/logo-basic.component';
 import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
+import { errorMessage } from '../../shared/services/error-message';
 import { APP_CONSTANTS } from '../../shared/constants/app.constants';
 
 @Component({
@@ -34,7 +35,7 @@ export class WordsComponent {
       },
       error: (err) => {
         //TO DO: SWITCH CASE ALL ERRORS
-        this.error = err.detail;
+        this.error = errorMessage(err);
         alert(this.error);
       }
     });
@@ -48,7 +49,7 @@ export class WordsComponent {
       },
       error: (err) => {
         //TO DO: SWITCH CASE ALL ERRORS
-        this.error = err.detail;
+        this.error = errorMessage(err);
         alert(this.error);
       }
     });

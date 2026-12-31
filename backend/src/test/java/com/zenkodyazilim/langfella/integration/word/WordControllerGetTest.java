@@ -8,6 +8,8 @@ import com.zenkodyazilim.langfella.features.word.entities.Word;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import com.zenkodyazilim.langfella.common.security.UserRepository;
+import com.zenkodyazilim.langfella.integration.TestUsers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -32,6 +34,9 @@ public class WordControllerGetTest {
     private MockMvc mockMvc;
 
     @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
     private WordRepository wordRepository;
 
     private long wordId;
@@ -40,6 +45,7 @@ public class WordControllerGetTest {
     @DirtiesContext
     public void setUp() {
         Word word = new Word();
+        word.setUserId(TestUsers.save(userRepository, "user"));
         word.setText("word");
         word.setSourceLanguageCode("en");
         word.setTargetLanguageCode("fr");
