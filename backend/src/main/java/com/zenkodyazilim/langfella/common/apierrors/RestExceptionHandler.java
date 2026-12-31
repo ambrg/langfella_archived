@@ -19,6 +19,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.util.stream.Collectors;
@@ -52,6 +53,15 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
                 .distinct()
                 .collect(Collectors.joining(". "));
         return buildResponseEntity(new ApiError(BAD_REQUEST, message, MessageKeys.ILLEGAL_VALUE));
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMaxUploadSizeExceededException(
+            @Nonnull MaxUploadSizeExceededException ex,
+            @Nonnull HttpHeaders headers,
+            @Nonnull HttpStatusCode status,
+            @Nonnull WebRequest request) {
+        return buildResponseEntity(new ApiError(HttpStatus.PAYLOAD_TOO_LARGE, "This file is too large", MessageKeys.ILLEGAL_VALUE));
     }
 
     @ExceptionHandler

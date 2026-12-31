@@ -11,9 +11,11 @@ import java.util.Optional;
 
 @Repository
 public interface ArticleRepository extends JpaRepository<Article, Long> {
-    List<Article> findByOwnerIdIsNull();
+    List<Article> findByOwnerIdIsNullOrderById();
 
-    List<Article> findByOwnerId(long ownerId);
+    List<Article> findByOwnerIdOrderByIdDesc(long ownerId);
+
+    boolean existsByOwnerIdIsNullAndTitle(String title);
 
     Optional<Article> findByIdAndOwnerId(long id, long ownerId);
 
