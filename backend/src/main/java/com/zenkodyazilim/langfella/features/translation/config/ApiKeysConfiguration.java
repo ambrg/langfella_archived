@@ -4,7 +4,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.PropertySource;
 
 @Configuration
-@PropertySource("classpath:api-keys.properties")
+@PropertySource(value = "classpath:api-keys.properties", ignoreResourceNotFound = true)
 public class ApiKeysConfiguration {
 }
 

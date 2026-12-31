@@ -1,5 +1,6 @@
 package com.zenkodyazilim.langfella.integration.word;
 
+import org.springframework.security.test.context.support.WithMockUser;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jdk8.Jdk8Module;
 import com.zenkodyazilim.langfella.features.word.WordRepository;
@@ -19,6 +20,7 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
 
@@ -31,6 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser
 @ActiveProfiles("test")
 @DirtiesContext
 public class WordControllerUpdateTest {
@@ -78,13 +81,12 @@ public class WordControllerUpdateTest {
     public void testUpdateWord() throws Exception {
         // save the word
         Word word = new Word();
-        word.setId(1L);
         word.setText("word");
         word.setSourceLanguageCode("en");
         word.setTargetLanguageCode("fr");
-        word.setTranslations(Set.of(new Translation("mot")));
-        word.setExampleSentences(Set.of(new ExampleSentence("Example sentence for word!")));
-        wordRepository.save(word);
+        word.setTranslations(new HashSet<>(Set.of(new Translation("mot"))));
+        word.setExampleSentences(new HashSet<>(Set.of(new ExampleSentence("Example sentence for word!"))));
+        long wordId = wordRepository.save(word).getId();
 
         UpdateWordDTO updateWordDTO = new UpdateWordDTO(
                 null,
@@ -98,7 +100,7 @@ public class WordControllerUpdateTest {
 
         String json = objectMapper.writeValueAsString(updateWordDTO);
 
-        var result = mockMvc.perform(put("/api/words/1")
+        var result = mockMvc.perform(put("/api/words/" + wordId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isOk())

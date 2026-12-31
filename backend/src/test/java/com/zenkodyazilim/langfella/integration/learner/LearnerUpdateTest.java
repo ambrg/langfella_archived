@@ -1,5 +1,6 @@
 package com.zenkodyazilim.langfella.integration.learner;
 
+import org.springframework.security.test.context.support.WithMockUser;
 import com.zenkodyazilim.langfella.features.learner.LearnerService;
 import com.zenkodyazilim.langfella.features.learner.dtos.LearnerCreateDTO;
 import com.zenkodyazilim.langfella.features.learner.entities.Learner;
@@ -24,6 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser
 @ActiveProfiles("test")
 public class LearnerUpdateTest {
     @Autowired

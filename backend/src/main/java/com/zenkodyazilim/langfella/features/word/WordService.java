@@ -8,7 +8,6 @@ import com.zenkodyazilim.langfella.features.word.entities.ExampleSentence;
 import com.zenkodyazilim.langfella.features.word.entities.Translation;
 import com.zenkodyazilim.langfella.features.word.entities.Word;
 import jakarta.transaction.Transactional;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -23,9 +22,7 @@ public class WordService {
         this.wordRepository = wordRepository;
     }
 
-    @Cacheable("words")
     public List<WordDTO> getWords() {
-        System.out.println("In the method: getWords()");
         return wordRepository.findAll().stream().map(WordDTO::of).toList();
     }
 

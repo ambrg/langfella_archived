@@ -1,5 +1,6 @@
 package com.zenkodyazilim.langfella.integration.article;
 
+import org.springframework.security.test.context.support.WithMockUser;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zenkodyazilim.langfella.features.article.ArticleService;
 import com.zenkodyazilim.langfella.features.article.dtos.AddWordToArticleDTO;
@@ -28,6 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser
 @ActiveProfiles("test")
 public class ArticleControllerUpdateTest {
     @Autowired
