@@ -3,19 +3,21 @@ import { ArticleService } from '../../shared/services/articles.service';
 import { Router } from '@angular/router';
 import { LoadingComponent } from '../../shared/components/loading/loading.component';
 import { MatIconModule } from '@angular/material/icon';
-import { FormsModule } from '@angular/forms';
+import { errorMessage } from '../../shared/services/error-message';
+
+// The backend refuses larger files
+const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
 @Component({
   selector: 'app-import-articles',
   standalone: true,
-  imports: [FormsModule, MatIconModule, LoadingComponent],
+  imports: [MatIconModule, LoadingComponent],
   templateUrl: './import-articles.component.html',
   styleUrls: ['./import-articles.component.scss']
 })
 export class ImportArticlesComponent {
   @ViewChild('fileInput') fileInput!: ElementRef<HTMLInputElement>;
   @ViewChild('dropArea') dropArea!: ElementRef<HTMLDivElement>;
-  htmlUrl: string = "";
   error: string = "";
   loading: boolean = false;
 
@@ -26,19 +28,31 @@ export class ImportArticlesComponent {
     private router: Router
   ) {}
 
-  fileChanged(event: any) {
-    const files = event.target.files;
-    if (files.length > 0) {
-      const file = files[0];
-      if (file.type !== "application/epub+zip") {
-        alert("Wrong file type");
-        return;
-      }
-      this.uploadFile(file);
-    }
+  fileChanged(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    // Otherwise choosing the same file again doesn't fire "change"
+    input.value = '';
+    this.uploadFile(file);
   }
 
-  uploadFile(file: File) {
+  uploadFile(file: File | undefined) {
+    if (!file || this.loading) {
+      return;
+    }
+
+    // Not every system knows the MIME type of EPUB files, so the name decides
+    if (!file.name.toLowerCase().endsWith('.epub')) {
+      this.error = 'Please choose an EPUB file.';
+      return;
+    }
+
+    if (file.size > MAX_FILE_SIZE) {
+      this.error = 'This file is too large. The limit is 50 MB.';
+      return;
+    }
+
+    this.error = '';
     this.loading = true;
     const formData = new FormData();
     formData.append('file', file);
@@ -50,7 +64,7 @@ export class ImportArticlesComponent {
       },
       error: (err) => {
         this.loading = false;
-        this.error = err;
+        this.error = errorMessage(err);
       }
     });
   }
@@ -72,14 +86,7 @@ export class ImportArticlesComponent {
   handleDrop(event: DragEvent) {
     event.preventDefault();
     this.unhighlightDropArea();
-    if (event.dataTransfer?.files) {
-      const file = event.dataTransfer.files[0];
-      if (file && file.type === "application/epub+zip") {
-        this.uploadFile(file);
-      } else {
-        alert("Wrong file type");
-      }
-    }
+    this.uploadFile(event.dataTransfer?.files[0]);
   }
 
   close() {

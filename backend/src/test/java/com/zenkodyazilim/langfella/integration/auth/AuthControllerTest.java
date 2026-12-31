@@ -48,6 +48,7 @@ public class AuthControllerTest {
 
         assertNotNull(cookie);
         assertTrue(cookie.contains("HttpOnly"));
+        assertTrue(cookie.contains("Secure"));
         assertTrue(cookie.contains("SameSite=Strict"));
         assertTrue(cookie.contains("Path=/api/auth"));
     }

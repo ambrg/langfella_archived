@@ -7,7 +7,6 @@ import com.zenkodyazilim.langfella.common.security.UserRepository;
 import com.zenkodyazilim.langfella.features.auth.dtos.LoginRequest;
 import com.zenkodyazilim.langfella.features.auth.dtos.LoginResponse;
 import com.zenkodyazilim.langfella.features.auth.dtos.RegisterRequest;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpHeaders;
@@ -45,14 +44,12 @@ public class AuthController {
     private final RefreshTokenService refreshTokenService;
 
     @PostMapping("/register")
-    public ResponseEntity<LoginResponse> register(@Valid @RequestBody RegisterRequest registerRequest,
-                                                  HttpServletRequest request) {
-        return startSession(registrationService.register(registerRequest), request);
+    public ResponseEntity<LoginResponse> register(@Valid @RequestBody RegisterRequest registerRequest) {
+        return startSession(registrationService.register(registerRequest));
     }
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest loginRequest,
-                                               HttpServletRequest request) {
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest loginRequest) {
         var email = RegistrationService.normalizeEmail(loginRequest.email());
         try {
             authenticationManager.authenticate(
@@ -60,39 +57,37 @@ public class AuthController {
         } catch (AuthenticationException exception) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong email or password");
         }
-        return startSession(userRepository.findByEmail(email).orElseThrow(), request);
+        return startSession(userRepository.findByEmail(email).orElseThrow());
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<LoginResponse> refresh(@CookieValue(name = REFRESH_COOKIE, required = false) String refreshToken,
-                                                 HttpServletRequest request) {
+    public ResponseEntity<LoginResponse> refresh(@CookieValue(name = REFRESH_COOKIE, required = false) String refreshToken) {
         if (refreshToken == null) {
             throw sessionEnded();
         }
         var user = refreshTokenService.use(refreshToken)
                 .flatMap(userRepository::findById)
                 .orElseThrow(AuthController::sessionEnded);
-        return withSession(user, refreshToken, request);
+        return withSession(user, refreshToken);
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(@CookieValue(name = REFRESH_COOKIE, required = false) String refreshToken,
-                                       HttpServletRequest request) {
+    public ResponseEntity<Void> logout(@CookieValue(name = REFRESH_COOKIE, required = false) String refreshToken) {
         if (refreshToken != null) {
             refreshTokenService.revoke(refreshToken);
         }
         return ResponseEntity.noContent()
-                .header(HttpHeaders.SET_COOKIE, refreshCookie("", Duration.ZERO, request))
+                .header(HttpHeaders.SET_COOKIE, refreshCookie("", Duration.ZERO))
                 .build();
     }
 
-    private ResponseEntity<LoginResponse> startSession(CustomUser user, HttpServletRequest request) {
-        return withSession(user, refreshTokenService.create(user.getId()), request);
+    private ResponseEntity<LoginResponse> startSession(CustomUser user) {
+        return withSession(user, refreshTokenService.create(user.getId()));
     }
 
-    private ResponseEntity<LoginResponse> withSession(CustomUser user, String refreshToken, HttpServletRequest request) {
+    private ResponseEntity<LoginResponse> withSession(CustomUser user, String refreshToken) {
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, refreshCookie(refreshToken, refreshTokenService.getLifetime(), request))
+                .header(HttpHeaders.SET_COOKIE, refreshCookie(refreshToken, refreshTokenService.getLifetime()))
                 .body(toResponse(user));
     }
 
@@ -101,10 +96,10 @@ public class AuthController {
         return new LoginResponse(user.getId(), user.getEmail(), user.getUsername(), jwt);
     }
 
-    private static String refreshCookie(String value, Duration maxAge, HttpServletRequest request) {
+    private String refreshCookie(String value, Duration maxAge) {
         return ResponseCookie.from(REFRESH_COOKIE, value)
                 .httpOnly(true)
-                .secure(request.isSecure())
+                .secure(refreshTokenService.isSecureCookie())
                 .sameSite("Strict")
                 .path(PATH)
                 .maxAge(maxAge)

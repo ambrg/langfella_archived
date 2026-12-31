@@ -1,6 +1,7 @@
 package com.zenkodyazilim.langfella.features.article;
 
 import com.zenkodyazilim.langfella.common.security.CurrentUser;
+import com.zenkodyazilim.langfella.features.article.books.EpubReader;
 import com.zenkodyazilim.langfella.features.article.dtos.AddWordToArticleDTO;
 import com.zenkodyazilim.langfella.features.article.dtos.ArticleDTO;
 import com.zenkodyazilim.langfella.features.article.dtos.ArticleDetailDTO;
@@ -9,9 +10,14 @@ import com.zenkodyazilim.langfella.features.article.entities.Level;
 import com.zenkodyazilim.langfella.features.word.dtos.WordDTO;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.List;
+import java.util.Objects;
 
 @RestController
 @RequestMapping("/api/articles")
@@ -19,9 +25,11 @@ public class ArticleController {
 
     private final ArticleService articleService;
     private final CurrentUser currentUser;
+    private final EpubReader epubReader;
 
-    public ArticleController(ArticleService articleService, CurrentUser currentUser) {
+    public ArticleController(ArticleService articleService, CurrentUser currentUser, EpubReader epubReader) {
         this.articleService = articleService;
+        this.epubReader = epubReader;
         this.currentUser = currentUser;
     }
 
@@ -39,6 +47,19 @@ public class ArticleController {
     public ResponseEntity<ArticleDTO> createArticle(@Valid @RequestBody CreateArticleDTO createArticleDTO) {
         var created = articleService.createArticle(currentUser.id(), createArticleDTO);
         return ResponseEntity.ok(created);
+    }
+
+    @PostMapping("epub")
+    public ResponseEntity<ArticleDTO> importEpub(@RequestParam MultipartFile file) throws IOException {
+        var userId = currentUser.id();
+        var path = Files.createTempFile("langfella", ".epub");
+        try {
+            file.transferTo(path);
+            var fallbackTitle = Objects.requireNonNullElse(StringUtils.stripFilenameExtension(file.getOriginalFilename()), "Untitled book");
+            return ResponseEntity.ok(articleService.importBook(userId, epubReader.read(path, fallbackTitle)));
+        } finally {
+            Files.delete(path);
+        }
     }
 
     @GetMapping("{id}")

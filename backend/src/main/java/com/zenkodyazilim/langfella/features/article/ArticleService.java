@@ -1,6 +1,7 @@
 package com.zenkodyazilim.langfella.features.article;
 
 import com.zenkodyazilim.langfella.common.exceptions.EntityNotFoundException;
+import com.zenkodyazilim.langfella.features.article.books.Book;
 import com.zenkodyazilim.langfella.features.article.dtos.AddWordToArticleDTO;
 import com.zenkodyazilim.langfella.features.article.dtos.ArticleDTO;
 import com.zenkodyazilim.langfella.features.article.dtos.ArticleDetailDTO;
@@ -32,14 +33,14 @@ public class ArticleService {
      */
     @Transactional(readOnly = true)
     public List<ArticleDTO> getLibraryArticles() {
-        return articleRepository.findByOwnerIdIsNull()
+        return articleRepository.findByOwnerIdIsNullOrderById()
                 .stream().map(ArticleDTO::of)
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public List<ArticleDTO> getArticlesOf(long userId) {
-        return articleRepository.findByOwnerId(userId)
+        return articleRepository.findByOwnerIdOrderByIdDesc(userId)
                 .stream().map(ArticleDTO::of)
                 .toList();
     }
@@ -90,6 +91,37 @@ public class ArticleService {
 
         var created = articleRepository.save(article);
         return ArticleDTO.of(created);
+    }
+
+    /**
+     * Saves a book that only this user can read.
+     */
+    @Transactional
+    public ArticleDTO importBook(long userId, Book book) {
+        return save(book, userId);
+    }
+
+    /**
+     * Adds a book that everyone can read, unless it is there already.
+     */
+    @Transactional
+    public void addToLibrary(Book book) {
+        if (!articleRepository.existsByOwnerIdIsNullAndTitle(book.title())) {
+            save(book, null);
+        }
+    }
+
+    private ArticleDTO save(Book book, Long ownerId) {
+        var article = Article.CreateByAuthors(book.languageCode(), book.levelCode(), book.title());
+        article.setOwnerId(ownerId);
+        article.setSource(book.source());
+        article.setAuthors(book.authors().stream().map(a -> Author.Create(a.firstName(), a.lastName())).toList());
+        article.setChapters(book.chapters().stream()
+                .map(chapter -> Chapter.of(chapter.title(), chapter.sections().stream()
+                        .map(section -> ContentItem.Create(section.tag(), section.text()))
+                        .toList()))
+                .toList());
+        return ArticleDTO.of(articleRepository.save(article));
     }
 
     @Transactional
