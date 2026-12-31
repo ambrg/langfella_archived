@@ -1,5 +1,6 @@
 package com.zenkodyazilim.langfella.integration.article;
 
+import org.springframework.security.test.context.support.WithMockUser;
 import com.zenkodyazilim.langfella.features.article.ArticleService;
 import com.zenkodyazilim.langfella.features.article.dtos.AuthorDTO;
 import com.zenkodyazilim.langfella.features.article.dtos.ChapterCreateDTO;
@@ -26,6 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser
 @ActiveProfiles("test")
 @NoArgsConstructor
 @DirtiesContext
@@ -49,6 +51,14 @@ public class ArticleControllerGetTest {
                 ))
         );
         articleService.createArticle(createArticleDTO);
+    }
+
+    @Test
+    @DirtiesContext
+    public void testChapterTextIsStillThereAfterReloading() throws Exception {
+        mockMvc.perform(get("/api/articles"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].chapterSummaries[0].summary").value("This is the story of chapter 1"));
     }
 
     @Test

@@ -49,20 +49,7 @@ public class Chapter extends BaseEntity {
     }
 
     public static Chapter of(String title, List<ContentItem> contentItems) {
-        if (contentItems == null || contentItems.isEmpty()) {
-            throw new ChapterMustHaveContentException();
-        }
-
-        var chapter = new Chapter();
-
-        chapter.setTitle(title);
-        chapter.setContents(contentItems);
-        chapter.setWordCount(contentItems.stream()
-                .map(c -> c.getContent().split(" ").length)
-                .reduce(Integer::sum)
-                .orElseThrow(ChapterMustHaveContentException::new));
-
-        return chapter;
+        return of(null, title, contentItems);
     }
 
     public String getSummary() {

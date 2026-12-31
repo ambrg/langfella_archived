@@ -1,5 +1,6 @@
 package com.zenkodyazilim.langfella.integration.word;
 
+import org.springframework.security.test.context.support.WithMockUser;
 import com.zenkodyazilim.langfella.features.word.WordRepository;
 import com.zenkodyazilim.langfella.features.word.entities.ExampleSentence;
 import com.zenkodyazilim.langfella.features.word.entities.Translation;
@@ -22,6 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser
 @Transactional
 @ActiveProfiles("test")
 public class WordControllerGetTest {
@@ -32,25 +34,34 @@ public class WordControllerGetTest {
     @Autowired
     private WordRepository wordRepository;
 
+    private long wordId;
+
     @BeforeEach
     @DirtiesContext
     public void setUp() {
         Word word = new Word();
-        word.setId(1L);
         word.setText("word");
         word.setSourceLanguageCode("en");
         word.setTargetLanguageCode("fr");
         word.setTranslations(Set.of(new Translation("mot")));
         word.setExampleSentences(Set.of(new ExampleSentence("Example sentence for word!")));
 
-        wordRepository.save(word);
+        wordId = wordRepository.save(word).getId();
+    }
+
+    @Test
+    public void testGetWords() throws Exception {
+        mockMvc.perform(get("/api/words"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].text").value("word"));
     }
 
     @Test
     public void testGetExistingWord() throws Exception {
-        mockMvc.perform(get("/api/words/1"))
+        mockMvc.perform(get("/api/words/" + wordId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.id").value(wordId))
                 .andExpect(jsonPath("$.text").value("word"))
                 .andExpect(jsonPath("$.translations[0].text").value("mot"))
                 .andExpect(jsonPath("$.exampleSentences[0].text").value("Example sentence for word!"));
