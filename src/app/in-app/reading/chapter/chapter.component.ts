@@ -109,6 +109,14 @@ export class ChapterComponent {
         let startNode: any = node;
         let endNode: any = node;
 
+        // A double click on Windows also selects the space after the word.
+        // Without this the next word would be added below.
+        if (range.startContainer === range.endContainer) {
+          while (endOffset > startOffset && node.textContent[endOffset - 1] === ' ') {
+            endOffset -= 1;
+          }
+        }
+
        //  Find start node and offset
         while (startOffset > 0 && startNode.textContent[startOffset - 1] != ' ') {
           startOffset -= 1;

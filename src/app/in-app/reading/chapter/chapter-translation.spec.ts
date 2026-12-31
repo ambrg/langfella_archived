@@ -101,6 +101,13 @@ describe('ChapterComponent translation', () => {
     );
   });
 
+  it('should not add the next word when the selection ends with a space', () => {
+    create('Windows');
+    clickWord('hello ');
+
+    expect(component.translation).toBe('hello');
+  });
+
   it('should not show a late translation under the next word', () => {
     create('Windows');
     clickWord('hello');
