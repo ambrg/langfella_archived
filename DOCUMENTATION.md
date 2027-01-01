@@ -1,5 +1,7 @@
 # Langfella Angular — Codebase Documentation
 
+> **Partly outdated.** This document describes the app as it was in May 2026. For the current state, see the [README](README.md).
+
 > **Last updated:** May 2026  
 > **Stack:** Angular 17 (Standalone Components) · Angular Material · Ionic/Capacitor · SSR (Angular Universal)
 

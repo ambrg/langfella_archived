@@ -13,9 +13,6 @@ import serviceConfig from './service-config';
   providedIn: 'root',
 })
 export class AuthService {
-  private resetLink = `${serviceConfig.baseUrl}/Users/resetPassword`;
-  private verifyPassLink = `${serviceConfig.baseUrl}/Users/verifyPasswordReset`;
-  private verifyLink = `${serviceConfig.baseUrl}/Users/verify`;
   private registerlink = `${serviceConfig.baseUrl}/api/auth/register`;
   private loginlink = `${serviceConfig.baseUrl}/api/auth/login`;
   private logoutLink = `${serviceConfig.baseUrl}/api/auth/logout`;
@@ -69,23 +66,6 @@ export class AuthService {
     return this.refreshRequest;
   }
 
-  resetPassword(email: string) {
-    return this.http
-      .get<any>(`${this.resetLink}/${encodeURIComponent(email)}`)
-      .pipe(catchError(this.rhandleError));
-  }
-
-  verifyPasswordReset(code: string, newPassword: string) {
-    const payload = {
-      code,
-      newPassword,
-    };
-
-    return this.http
-      .post<any>(this.verifyPassLink, payload)
-      .pipe(catchError(this.rhandleError));
-  }
-
   login(email: string, password: string) {
     return this.http
       .post<any>(this.loginlink, {
@@ -114,12 +94,6 @@ export class AuthService {
       }),
       catchError(this.rhandleError)
     );
-  }
-
-  verify(verificationCode: string) {
-    return this.http
-      .post<any>(this.verifyLink, { verificationCode })
-      .pipe(catchError(this.rhandleError));
   }
 
   // loadStyle(theme?:any): void {

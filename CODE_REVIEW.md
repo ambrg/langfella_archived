@@ -1,5 +1,7 @@
 # Langfella Angular — Honest Code & Architecture Review
 
+> **Partly outdated.** This document describes the app as it was in May 2026. For the current state, see the [README](README.md).
+
 > Reviewed: May 2026  
 > Reviewer: GitHub Copilot (automated static analysis)
 
