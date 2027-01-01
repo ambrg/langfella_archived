@@ -40,7 +40,7 @@
       }
     </button>
   }
-  @if (saveError) {
-    <p class="message below" role="alert">{{ saveError }}</p>
+  @if (saveError || speechError) {
+    <p class="message below" role="alert">{{ saveError || speechError }}</p>
   }
 </div>

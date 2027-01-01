@@ -4,6 +4,7 @@ import { Word } from '../../shared/models/articles';
 import { TranslationResult } from '../../shared/models/word';
 import { APP_CONSTANTS } from '../../shared/constants/app.constants';
 import { errorMessage } from '../../shared/services/error-message';
+import { NO_VOICE, utteranceOf } from '../../shared/speech';
 import { TranslationService } from '../../shared/services/translations.service';
 import { WordsService } from '../../shared/services/words.service';
 
@@ -38,6 +39,7 @@ export class TranslateDialogComponent implements OnInit, OnDestroy {
   translationError = '';
   saveState: 'idle' | 'saving' | 'saved' = 'idle';
   saveError = '';
+  speechError = '';
   position: Record<string, string> = {};
   above = false;
 
@@ -111,9 +113,11 @@ export class TranslateDialogComponent implements OnInit, OnDestroy {
 
   speakText() {
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(this.text);
-    utterance.lang = this.translationConfig.defaultSpeechLanguage;
-    window.speechSynthesis.speak(utterance);
+    const utterance = utteranceOf(this.text, this.sourceLanguage);
+    this.speechError = utterance ? '' : NO_VOICE;
+    if (utterance) {
+      window.speechSynthesis.speak(utterance);
+    }
   }
 
   save() {

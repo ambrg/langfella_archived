@@ -28,6 +28,7 @@ describe('ChapterComponent audio', () => {
         spoken.push(utterance.text);
       }
     });
+    spyOn(window.speechSynthesis, 'getVoices').and.returnValue([]);
     spyOn(window.speechSynthesis, 'pause').and.callFake(() => { paused = true; });
     spyOn(window.speechSynthesis, 'cancel').and.callFake(() => {
       // Worst case: the browser reports a cancelled sentence as finished
@@ -76,7 +77,7 @@ describe('ChapterComponent audio', () => {
     tick(1000);
   }));
 
-  it('should stay stopped when stopped during or between sentences', fakeAsync(() => {
+  it('should stay stopped when stopped', fakeAsync(() => {
     component.speakText();
     component.stopSpeakText();
     tick(1000);
@@ -84,10 +85,9 @@ describe('ChapterComponent audio', () => {
 
     component.speakText();
     endSentence();
-    tick(100);
     component.stopSpeakText();
     tick(1000);
-    expect(spoken).toEqual(['One.', 'One.']);
+    expect(spoken).toEqual(['One.', 'One.', 'Two.']);
     expect(component.playingAudio).toBeFalse();
   }));
 
@@ -106,13 +106,58 @@ describe('ChapterComponent audio', () => {
     expect(component.currentSectionIndex).toBeNull();
   }));
 
+  it('should read whole sentences and leave out lines of signs', fakeAsync(() => {
+    component.chapterData = {
+      contents: [
+        { tag: 'p', content: '“Who is it?” asked Mr. Holmes; he waited. Nobody came.' },
+        { tag: 'p', content: '* * *' },
+        { tag: 'p', content: 'The end.' },
+      ],
+    };
+    fixture.detectChanges();
+    component.speakText();
+    for (let i = 0; i < 3; i++) {
+      endSentence();
+      tick(500);
+    }
+
+    expect(spoken).toEqual(['“Who is it?” asked Mr. Holmes; he waited.', 'Nobody came.', 'The end.']);
+  }));
+
+  it('should repeat the current sentence with a new voice and go on', fakeAsync(() => {
+    component.speakText();
+    endSentence();
+    component.onVoiceChanged();
+    endSentence();
+    tick(500);
+
+    expect(spoken).toEqual(['One.', 'Two.', 'Two.', 'Three.']);
+    component.stopSpeakText();
+  }));
+
+  it('should give a sample of a new voice without starting to read', () => {
+    component.onVoiceChanged();
+    expect(spoken).toEqual(['Chapter']);
+    expect(component.playingAudio).toBeFalse();
+  });
+
+  it('should say when there is no voice for the language', () => {
+    (window.speechSynthesis.getVoices as jasmine.Spy).and.returnValue([{ name: 'Tolga', lang: 'tr-TR' }]);
+    component.speakText();
+    fixture.detectChanges();
+
+    expect(spoken).toEqual([]);
+    expect(component.playingAudio).toBeFalse();
+    expect(fixture.nativeElement.querySelector('[role=status]').textContent).toContain('no voice for this language');
+    fixture.destroy();
+  });
+
   it('should not keep reading after leaving the chapter', fakeAsync(() => {
     component.speakText();
     endSentence();
-    tick(100);
     fixture.destroy();
     tick(1000);
 
-    expect(spoken).toEqual(['One.']);
+    expect(spoken).toEqual(['One.', 'Two.']);
   }));
 });

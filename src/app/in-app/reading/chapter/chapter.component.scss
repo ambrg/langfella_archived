@@ -87,8 +87,15 @@ svg {
   }
 }
 
-.listen {
+.listening_controls {
+  position: relative;
+  display: flex;
+  align-items: center;
   justify-self: end;
+  gap: 8px;
+}
+
+.listen {
   gap: 6px;
   padding: 0 16px 0 10px;
   background: var(--accent);

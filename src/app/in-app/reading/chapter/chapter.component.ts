@@ -5,11 +5,13 @@ import {
 import { Subscription } from 'rxjs';
 import { Chapter, Word } from '../../../shared/models/articles';
 import { APP_CONSTANTS } from '../../../shared/constants/app.constants';
+import { NO_VOICE, utteranceOf } from '../../../shared/speech';
 import { readingTime } from '../../../shared/reading-time';
 import { WordsService } from '../../../shared/services/words.service';
 import { TranslateDialogComponent } from '../../translate-dialog/translate-dialog.component';
+import { VoiceSettingsComponent } from '../voice-settings/voice-settings.component';
 import { SavedWords } from './saved-words';
-import { highlight, sentenceAround, wordAtPoint, wordsInSelection } from './word-picker';
+import { highlight, sentenceAround, sentencesIn, wordAtPoint, wordsInSelection } from './word-picker';
 
 interface Pick {
   text: string;
@@ -26,12 +28,14 @@ interface Pick {
 // As long as the closing animation of the translation card
 const CLOSING_MS = 160;
 const NOTICE_MS = 3500;
+// Between two sentences the voices make their own pause
+const PARAGRAPH_PAUSE_MS = 350;
 const NARROW_SCREEN = '(max-width: 640px)';
 
 @Component({
   selector: 'app-chapter',
   standalone: true,
-  imports: [TranslateDialogComponent],
+  imports: [TranslateDialogComponent, VoiceSettingsComponent],
   templateUrl: './chapter.component.html',
   styleUrl: './chapter.component.scss',
 })
@@ -61,7 +65,9 @@ export class ChapterComponent implements AfterViewInit, OnDestroy {
   private readonly translationConfig = APP_CONSTANTS.translation;
   private closingTimer?: ReturnType<typeof setTimeout>;
   private noticeTimer?: ReturnType<typeof setTimeout>;
-  private nextSentenceTimer?: ReturnType<typeof setTimeout>;
+  private nextParagraphTimer?: ReturnType<typeof setTimeout>;
+  /** Starts the current sentence again */
+  private repeatSentence?: () => void;
   private utterance?: SpeechSynthesisUtterance;
   private readonly savedWords = new SavedWords();
   private wordsRequest?: Subscription;
@@ -70,12 +76,18 @@ export class ChapterComponent implements AfterViewInit, OnDestroy {
 
   constructor(private cdRef: ChangeDetectorRef, private zone: NgZone, private wordsService: WordsService) {}
 
+  get speechLanguage(): string {
+    return this.sourceLanguage || this.translationConfig.defaultSpeechLanguage;
+  }
+
   get readingTime(): string {
     return this.chapterData.wordCount ? readingTime(this.chapterData.wordCount) : '';
   }
 
   ngAfterViewInit() {
     this.reader.nativeElement.focus({ preventScroll: true });
+    // Browsers load their voices when somebody asks for them
+    window.speechSynthesis.getVoices();
     // Scrolling only changes styles, so Angular doesn't need to check the page each time
     this.zone.runOutsideAngular(() => {
       this.reader.nativeElement.addEventListener('scroll', () => this.onScroll(), { passive: true });
@@ -245,8 +257,8 @@ export class ChapterComponent implements AfterViewInit, OnDestroy {
 
   private cancelSpeech() {
     highlight('spoken');
-    // Between two sentences nothing is being spoken, but the next one is already scheduled
-    clearTimeout(this.nextSentenceTimer);
+    // Between two paragraphs nothing is being spoken, but the next one is already scheduled
+    clearTimeout(this.nextParagraphTimer);
     if (this.utterance) {
       this.utterance.onend = null;
       this.utterance.onerror = null;
@@ -278,33 +290,51 @@ export class ChapterComponent implements AfterViewInit, OnDestroy {
     section.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
     const text = contents[index].content ?? '';
-    const sentences = text.split(/(?<=[.?!;])\s/);
-    const speakSentence = (sentenceIndex: number, offset: number) => {
-      if (sentenceIndex >= sentences.length) {
-        this.speakSection(index + 1);
+    // Without the lines that only consist of signs, such as "* * *"
+    const sentences = sentencesIn(text).filter(({ start, end }) => /[\p{L}\p{N}]/u.test(text.slice(start, end)));
+    const speakSentence = (sentenceIndex: number) => {
+      const sentence = sentences[sentenceIndex];
+      if (!sentence) {
+        this.nextParagraphTimer = setTimeout(() => this.speakSection(index + 1), sentences.length ? PARAGRAPH_PAUSE_MS : 0);
         return;
       }
 
-      const sentence = sentences[sentenceIndex];
       const range = document.createRange();
-      range.setStart(section.firstChild!, offset);
-      range.setEnd(section.firstChild!, offset + sentence.length);
+      range.setStart(section.firstChild!, sentence.start);
+      range.setEnd(section.firstChild!, sentence.end);
       highlight('spoken', range);
 
-      const utterance = new SpeechSynthesisUtterance(sentence);
-      this.utterance = utterance;
-      utterance.lang = this.translationConfig.defaultSpeechLanguage;
-      utterance.rate = 0.8;
-      utterance.onend = () => {
-        this.nextSentenceTimer = setTimeout(() => speakSentence(sentenceIndex + 1, offset + sentence.length + 1), 500);
-      };
-      utterance.onerror = () => {
-        this.stopSpeakText();
-        this.showNotice("This browser couldn't read the text aloud.");
-        this.cdRef.detectChanges();
-      };
-      window.speechSynthesis.speak(utterance);
+      this.repeatSentence = () => speakSentence(sentenceIndex);
+      this.speak(text.slice(sentence.start, sentence.end).trim(), () => speakSentence(sentenceIndex + 1));
     };
-    speakSentence(0, 0);
+    speakSentence(0);
+  }
+
+  /** Continues with the new voice or speed, or gives a sample of it. */
+  onVoiceChanged() {
+    this.cancelSpeech();
+    if (this.playingAudio) {
+      this.repeatSentence?.();
+    } else {
+      this.speak(this.chapterData.title || 'Untitled chapter');
+    }
+  }
+
+  private speak(text: string, next?: () => void) {
+    const utterance = utteranceOf(text, this.speechLanguage);
+    const fail = (notice: string) => {
+      this.stopSpeakText();
+      this.showNotice(notice);
+      this.cdRef.detectChanges(); // speech events don't trigger change detection
+    };
+    if (!utterance) {
+      fail(NO_VOICE);
+      return;
+    }
+
+    this.utterance = utterance;
+    utterance.onend = () => next?.();
+    utterance.onerror = () => fail("This browser couldn't read the text aloud. Some voices need the internet.");
+    window.speechSynthesis.speak(utterance);
   }
 }

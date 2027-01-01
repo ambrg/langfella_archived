@@ -28,7 +28,7 @@ If something goes wrong, look in `backend/data/langfella.log`.
 
 - Six texts from level A2 to C1, and import of your own EPUB books
 - Translation of any word while you read, with its most common meanings, also offline
-- Reading aloud, with the current sentence marked
+- Reading aloud, with the current sentence marked and a choice of voices and speeds. Microsoft Edge has the most natural voices; these need the internet
 - Saved words with their original sentence, underlined wherever they appear until you know them
 - Flashcards that come back at the right time: a forgotten word tomorrow, a known one after 3, 7, 16 days and so on
 - Continues where you stopped reading
