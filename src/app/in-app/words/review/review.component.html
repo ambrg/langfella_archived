@@ -19,10 +19,14 @@
           <div class="flip" [class.turned]="turned" (click)="turn()">
             <div class="face" [attr.aria-hidden]="turned">
               <span class="word" [attr.lang]="card.word.sourceLanguageCode">{{ card.word.text }}</span>
+              <ng-container [ngTemplateOutlet]="sentence" [ngTemplateOutletContext]="{ $implicit: card.word }"></ng-container>
             </div>
             <div class="face back" [attr.aria-hidden]="!turned" aria-live="polite">
-              <span class="small"><span class="marked" [attr.lang]="card.word.sourceLanguageCode">{{ card.word.text }}</span></span>
+              @if (!example(card.word)) {
+                <span class="small"><span class="marked" [attr.lang]="card.word.sourceLanguageCode">{{ card.word.text }}</span></span>
+              }
               <span class="translation" [attr.lang]="card.word.targetLanguageCode">{{ translations(card.word) }}</span>
+              <ng-container [ngTemplateOutlet]="sentence" [ngTemplateOutletContext]="{ $implicit: card.word }"></ng-container>
             </div>
           </div>
         </div>
@@ -48,3 +52,10 @@
     </div>
   }
 </dialog>
+
+<!-- On both sides of the card -->
+<ng-template #sentence let-word>
+  @if (example(word); as text) {
+    <p class="sentence" [class.long]="text.before.length + text.after.length > 160" [attr.lang]="word.sourceLanguageCode">{{ text.before }}<span class="marked">{{ text.word }}</span>{{ text.after }}</p>
+  }
+</ng-template>

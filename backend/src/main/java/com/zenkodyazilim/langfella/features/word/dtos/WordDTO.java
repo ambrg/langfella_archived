@@ -1,11 +1,14 @@
 package com.zenkodyazilim.langfella.features.word.dtos;
 
+import com.zenkodyazilim.langfella.features.word.entities.ExampleSentence;
 import com.zenkodyazilim.langfella.features.word.entities.Familiarity;
 import com.zenkodyazilim.langfella.features.word.entities.Word;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 
+import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -33,7 +36,11 @@ public class WordDTO {
                 .targetLanguageCode(word.getTargetLanguageCode())
                 .familiarity(word.getFamiliarity())
                 .translations(word.getTranslations().stream().map(TranslationDTO::of).collect(Collectors.toSet()))
-                .exampleSentences(word.getExampleSentences().stream().map(ExampleSentenceDTO::of).collect(Collectors.toSet()))
+                // The newest sentence comes last
+                .exampleSentences(word.getExampleSentences().stream()
+                        .sorted(Comparator.comparing(ExampleSentence::getId))
+                        .map(ExampleSentenceDTO::of)
+                        .collect(Collectors.toCollection(LinkedHashSet::new)))
                 .build();
     }
 }

@@ -6,10 +6,12 @@ import { Chapter } from '../../../shared/models/articles';
 import { APP_CONSTANTS } from '../../../shared/constants/app.constants';
 import { readingTime } from '../../../shared/reading-time';
 import { TranslateDialogComponent } from '../../translate-dialog/translate-dialog.component';
-import { highlight, wordAtPoint, wordsInSelection } from './word-picker';
+import { highlight, sentenceAround, wordAtPoint, wordsInSelection } from './word-picker';
 
 interface Pick {
   text: string;
+  /** Where the text comes from, to remember it by */
+  sentence?: string;
   /** Where the text is on the screen */
   anchor: DOMRect;
   /** The marker strokes behind the text, one for each line */
@@ -148,7 +150,7 @@ export class ChapterComponent implements AfterViewInit, OnDestroy {
     const strokes = Array.from(range.getClientRects(), (rect) => ({
       left: rect.left - page.left, top: rect.top - page.top, width: rect.width, height: rect.height,
     }));
-    this.picks = [{ text, anchor: range.getBoundingClientRect(), strokes }];
+    this.picks = [{ text, sentence: sentenceAround(range), anchor: range.getBoundingClientRect(), strokes }];
     highlight('picked', range);
     this.scrollAtPick = this.reader.nativeElement.scrollTop;
     this.keepAboveSheet(range);

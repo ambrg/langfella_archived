@@ -20,6 +20,8 @@ const HEIGHT = 300;
 })
 export class TranslateDialogComponent implements OnInit, OnDestroy {
   @Input() text = '';
+  /** The sentence the text was found in. It is saved together with the word. */
+  @Input() sentence?: string;
   @Input() sourceLanguage?: string;
   /** Where the text is on the screen */
   @Input() anchor?: DOMRect;
@@ -105,7 +107,8 @@ export class TranslateDialogComponent implements OnInit, OnDestroy {
       sourceLanguageCode: this.sourceLanguage,
       targetLanguageCode: this.translationConfig.targetLanguageCode,
       translations: this.translations,
-      exampleSentence: this.text,
+      // Without the quotation marks that were inside it, a phrase may not be in the sentence as it is
+      exampleSentence: this.sentence?.includes(this.text) ? this.sentence : undefined,
     }).subscribe({
       next: () => {
         this.saveState = 'saved';

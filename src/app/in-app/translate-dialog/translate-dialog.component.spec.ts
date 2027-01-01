@@ -9,6 +9,7 @@ import { TranslateDialogComponent } from './translate-dialog.component';
 describe('TranslateDialogComponent', () => {
   let translation: Observable<unknown>;
   let postWord: jasmine.Spy;
+  let sentence: string;
 
   const create = () => {
     TestBed.configureTestingModule({
@@ -20,6 +21,7 @@ describe('TranslateDialogComponent', () => {
     });
     const fixture = TestBed.createComponent(TranslateDialogComponent);
     fixture.componentInstance.text = 'fox';
+    fixture.componentInstance.sentence = sentence;
     fixture.componentInstance.sourceLanguage = 'en';
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
@@ -35,6 +37,7 @@ describe('TranslateDialogComponent', () => {
   beforeEach(() => {
     translation = of([{ translation: 'tilki' }, { translation: 'tilki' }, { translation: 'kurnaz' }]);
     postWord = jasmine.createSpy().and.returnValue(of({}));
+    sentence = 'The fox ran.';
   });
 
   it('should show every translation once and save the word', () => {
@@ -43,9 +46,16 @@ describe('TranslateDialogComponent', () => {
 
     click('.save');
     expect(postWord).toHaveBeenCalledOnceWith({
-      text: 'fox', sourceLanguageCode: 'en', targetLanguageCode: 'tr', translations: ['tilki', 'kurnaz'], exampleSentence: 'fox',
+      text: 'fox', sourceLanguageCode: 'en', targetLanguageCode: 'tr', translations: ['tilki', 'kurnaz'],
+      exampleSentence: 'The fox ran.',
     });
     expect(element.querySelector('.save')!.textContent).toContain('Saved to Words');
+  });
+
+  it('should leave out a sentence that does not contain the text as it is', () => {
+    sentence = 'The “fo”x ran.';
+    create().click('.save');
+    expect(postWord.calls.mostRecent().args[0].exampleSentence).toBeUndefined();
   });
 
   it('should not offer to save a word without a translation', () => {

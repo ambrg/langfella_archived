@@ -151,4 +151,9 @@ describe('ChapterComponent', () => {
     expect(listen().textContent).toContain('Listen');
     expect(element.querySelector('.now')).toBeNull();
   });
+
+  it('should pass on the sentence around the word', () => {
+    clickOn('fox');
+    expect(component.picks[0].sentence).toBe('“Don’t run, fox!” said Cotton-tail to the quick brown animal.');
+  });
 });

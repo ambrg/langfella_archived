@@ -133,7 +133,22 @@ public class WordControllerUpdateTest {
         mockMvc.perform(get("/api/words"))
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].translations.length()").value(2))
-                .andExpect(jsonPath("$[0].exampleSentences.length()").value(2));
+                .andExpect(jsonPath("$[0].exampleSentences.length()").value(2))
+                .andExpect(jsonPath("$[0].exampleSentences[1].text").value("We sat on the river bank."));
+    }
+
+    @Test
+    @Transactional
+    @DirtiesContext
+    public void testTooLongSentenceIsRefused() throws Exception {
+        TestUsers.save(userRepository, "user");
+        mockMvc.perform(post("/api/words")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"text": "word", "sourceLanguageCode": "en", "targetLanguageCode": "tr",
+                                 "translations": ["kelime"], "exampleSentence": "%s"}
+                                """.formatted("word ".repeat(401))))
+                .andExpect(status().isBadRequest());
     }
 
     private void saveWord(String text, String translation, String sentence) throws Exception {
