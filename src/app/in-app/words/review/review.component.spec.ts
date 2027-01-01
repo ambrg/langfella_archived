@@ -46,12 +46,14 @@ describe('ReviewComponent', () => {
   }));
 
   it('should count one answer for a double click', fakeAsync(() => {
+    const answered = spyOn(fixture.componentInstance.answerEvent, 'emit');
     press('Show translation');
     fixture.componentInstance.next('known');
     fixture.componentInstance.next('known');
     tick(280);
     fixture.detectChanges();
     expect(count()).toBe('1 of 2');
+    expect(answered).toHaveBeenCalledOnceWith({ word: jasmine.any(Object), known: true });
   }));
 
   it('should be usable with the keyboard alone', fakeAsync(() => {

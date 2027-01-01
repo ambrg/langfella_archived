@@ -59,7 +59,7 @@ Translations from English to Turkish work without an account or the internet, be
 |---|---|
 | `en-tr.tsv` | The dictionary |
 | `en-tr-corrections.tsv` | Entries that replace those in `en-tr.tsv`. Fix a wrong translation here. |
-| `en-irregular.tsv` | Irregular forms, such as "went" |
+| `en-irregular.tsv` | Irregular forms, such as "went", and words that only look like a form, such as "thing" |
 
 `en-tr.tsv` comes from [WikDict](https://www.wikdict.com), which is made from [Wiktionary](https://www.wiktionary.org). It was shortened for this app and is available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 

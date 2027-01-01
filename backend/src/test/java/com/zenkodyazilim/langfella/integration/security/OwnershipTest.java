@@ -95,10 +95,15 @@ public class OwnershipTest {
                                 {"translationsToAdd": ["changed"]}
                                 """))
                 .andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/words/" + wordId + "/reviews")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"known\": true}"))
+                .andExpect(status().isNotFound());
         mockMvc.perform(delete("/api/words/" + wordId)).andExpect(status().isNotFound());
 
         var word = wordRepository.findById(wordId).orElseThrow();
         assertEquals(1, word.getTranslations().size());
+        assertNull(word.getNextReview());
     }
 
     @Test

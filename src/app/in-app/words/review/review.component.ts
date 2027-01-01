@@ -8,6 +8,11 @@ import { example, translations } from '../word-text';
 // As long as the animation of a card that leaves
 const LEAVING_MS = 280;
 
+export interface Answer {
+  word: Word;
+  known: boolean;
+}
+
 /** Goes through the words as flashcards, in random order. A card comes back until its word is known. */
 @Component({
   selector: 'app-review',
@@ -18,6 +23,7 @@ const LEAVING_MS = 280;
 })
 export class ReviewComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() words: Word[] = [];
+  @Output() answerEvent = new EventEmitter<Answer>();
   @Output() closingEvent = new EventEmitter<void>();
 
   @ViewChild('dialog') dialog!: ElementRef<HTMLDialogElement>;
@@ -68,6 +74,7 @@ export class ReviewComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     this.leaving = answer;
+    this.answerEvent.emit({ word: this.cards[0].word, known: answer === 'known' });
     this.timer = setTimeout(() => {
       const [{ word }, ...rest] = this.cards;
       this.cards = answer === 'again' ? [...rest, { word }] : rest;

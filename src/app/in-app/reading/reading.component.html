@@ -39,6 +39,21 @@
         </li>
       }
     </ol>
+
+    @if (article.own) {
+      <div class="deletion">
+        @if (deletion === 'none') {
+          <button type="button" class="button quiet" (click)="deletion = 'asking'">Delete book</button>
+        } @else {
+          <p role="status">Delete this book? The words you saved stay.</p>
+          <button type="button" class="button danger" [disabled]="deletion === 'running'" (click)="deleteBook()">Delete</button>
+          <button type="button" class="button quiet" [disabled]="deletion === 'running'" (click)="deletion = 'none'">Keep it</button>
+        }
+        @if (deletionError) {
+          <p class="error" role="alert">{{ deletionError }}</p>
+        }
+      </div>
+    }
   } @else if (!error) {
     <div class="waiting" role="status" aria-label="Loading"><i></i><i></i><i></i></div>
   }

@@ -56,6 +56,10 @@ export class ArticleService {
     return this.http.post<any>(request.url, formData, { headers: request.headers });
   }
 
+  deleteArticle(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.getArticlesUrl}/${id}`);
+  }
+
   getArticle(id: string): Observable<DetailedArticle> {
     let headers = new HttpHeaders({
       'Content-Type': 'application/json',

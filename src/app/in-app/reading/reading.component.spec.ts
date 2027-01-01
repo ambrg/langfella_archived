@@ -1,26 +1,30 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
 
 import { ArticleService } from '../../shared/services/articles.service';
 import { Content, DetailedArticle } from '../../shared/models/articles';
 import { getLastRead } from '../../shared/last-read';
 import { AuthService } from '../../shared/services/auth.service';
+import { WordsService } from '../../shared/services/words.service';
 import { ReadingComponent } from './reading.component';
 
 describe('ReadingComponent', () => {
   let params: BehaviorSubject<Record<string, string>>;
   let queryParams: BehaviorSubject<Record<string, string>>;
+  let deleteArticle: jasmine.Spy;
 
   const create = (getArticle: (id: string) => Observable<DetailedArticle>) => {
     params = new BehaviorSubject<Record<string, string>>({ articleId: '1' });
     queryParams = new BehaviorSubject<Record<string, string>>({});
+    deleteArticle = jasmine.createSpy().and.returnValue(of(undefined));
     TestBed.configureTestingModule({
       imports: [ReadingComponent],
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { params, queryParams } },
-        { provide: ArticleService, useValue: { getArticle } },
+        { provide: ArticleService, useValue: { getArticle, deleteArticle } },
+        { provide: WordsService, useValue: { getWords: () => of([]) } },
         { provide: AuthService, useValue: { user: { value: { userId: 'test-7' } } } },
       ],
     });
@@ -90,6 +94,30 @@ describe('ReadingComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Book');
+  });
+
+  it('should delete a book of the user after asking', () => {
+    const fixture = create(() => of({ id: '5', own: true, title: 'Book', chapters: [{ title: 'One' }] }));
+    const navigate = spyOn(TestBed.inject(Router), 'navigate');
+    const press = (name: string) => {
+      Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('.deletion button'))
+        .find((button) => button.textContent === name)!.click();
+      fixture.detectChanges();
+    };
+
+    press('Delete book');
+    press('Keep it');
+    press('Delete book');
+    expect(deleteArticle).not.toHaveBeenCalled();
+
+    press('Delete');
+    expect(deleteArticle).toHaveBeenCalledOnceWith('5');
+    expect(navigate).toHaveBeenCalledWith(['/app']);
+  });
+
+  it('should not offer to delete a text of the library', () => {
+    const fixture = create(() => of({ id: '1', own: false, title: 'Book', chapters: [{ title: 'One' }] }));
+    expect(fixture.nativeElement.querySelector('.deletion')).toBeNull();
   });
 
   it('should remember the chapter that was opened last', () => {

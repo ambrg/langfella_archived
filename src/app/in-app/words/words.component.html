@@ -1,10 +1,16 @@
 <div class="page">
   <header>
     <h1>Words</h1>
-    @if (words.length) {
-      <button type="button" class="button" (click)="reviewing = true">Review {{ words.length === 1 ? '1 card' : words.length + ' cards' }}</button>
+    @if (due.length) {
+      <button type="button" class="button" (click)="review(due)">Review {{ due.length === 1 ? '1 word' : due.length + ' words' }}</button>
+    } @else if (words.length) {
+      <button type="button" class="button quiet" (click)="review(words)">Practice anyway</button>
     }
   </header>
+
+  @if (!due.length && next; as coming) {
+    <p class="message">Done for today. {{ coming.count === 1 ? '1 word comes' : coming.count + ' words come' }} back {{ coming.day }}.</p>
+  }
 
   @if (error) {
     <p class="message" role="alert">{{ error }}</p>
@@ -18,7 +24,12 @@
         <li [class.leaving]="word.id === leavingId" [style.--order]="$index < 12 ? $index : 12">
           <div class="entry">
             <span class="word"><span class="marked" [attr.lang]="word.sourceLanguageCode">{{ word.text }}</span></span>
-            <span class="translations" [attr.lang]="word.targetLanguageCode">{{ translations(word) }}</span>
+            <div class="meaning">
+              <span class="translations" [attr.lang]="word.targetLanguageCode">{{ translations(word) }}</span>
+              @if (!word.due && word.nextReview) {
+                <span class="next">Review {{ reviewDay(word.nextReview) }}</span>
+              }
+            </div>
             <button type="button" class="round_button delete" [attr.aria-label]="'Delete ' + word.text" (click)="deleteWord(word)">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.8h4V7M7 7l.8 12.2h8.4L17 7" /></svg>
             </button>
@@ -36,5 +47,5 @@
 </div>
 
 @if (reviewing) {
-  <app-review [words]="words" (closingEvent)="reviewing = false"></app-review>
+  <app-review [words]="reviewing" (answerEvent)="answer($event)" (closingEvent)="reviewing = null"></app-review>
 }

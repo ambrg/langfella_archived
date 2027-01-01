@@ -2,6 +2,7 @@ package com.zenkodyazilim.langfella.features.word;
 
 import com.zenkodyazilim.langfella.common.security.CurrentUser;
 import com.zenkodyazilim.langfella.features.word.dtos.CreateWordDTO;
+import com.zenkodyazilim.langfella.features.word.dtos.ReviewDTO;
 import com.zenkodyazilim.langfella.features.word.dtos.UpdateWordDTO;
 import com.zenkodyazilim.langfella.features.word.dtos.WordDTO;
 import jakarta.validation.Valid;
@@ -43,6 +44,11 @@ public class WordController {
                                            @Valid @RequestBody UpdateWordDTO updateWordDTO) {
         var updatedWord = wordService.updateWord(currentUser.id(), id, updateWordDTO);
         return ResponseEntity.ok(updatedWord);
+    }
+
+    @PostMapping("{id}/reviews")
+    public ResponseEntity<WordDTO> reviewWord(@PathVariable("id") long id, @Valid @RequestBody ReviewDTO review) {
+        return ResponseEntity.ok(wordService.reviewWord(currentUser.id(), id, review.known()));
     }
 
     @DeleteMapping("{id}")

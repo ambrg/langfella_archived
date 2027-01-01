@@ -8,6 +8,7 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -43,6 +44,10 @@ public class EnglishTurkishDictionaryTest {
             "children, çocuk",
             "saw, görmek",
             "left, ayrılmak",
+            // Words that only look like a form
+            "thing, şey",
+            "seed, tohum",
+            "morning, sabah",
             // Corrections
             "couldn’t, '-emedi, -amadı'",
     })
@@ -57,6 +62,51 @@ public class EnglishTurkishDictionaryTest {
     public void testShowsBothMeaningsOfAnIrregularForm() {
         assertTrue(dictionary.lookUp("saw").contains("testere"));
         assertEquals("gül", dictionary.lookUp("rose").get(0));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "garden, gardens",
+            "gardens, garden",
+            "Story, stories",
+            "hope, hopes hoped hoping",
+            "plan, planned planning",
+            "recognize, recognised",
+            "go, goes went gone going",
+            "went, go goes gone",
+            "speak, spoke spoken",
+            "leave, leaves left leaving",
+            "leaf, leaves",
+            "child, children",
+    })
+    public void testFindsTheOtherFormsOfAWord(String word, String forms) {
+        var found = dictionary.otherForms(word, "en");
+
+        assertTrue(found.containsAll(List.of(forms.split(" "))), word + ": " + found);
+        assertFalse(found.contains(word.toLowerCase()), word + ": " + found);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "the, thing",
+            "see, seed",
+            "even, evening",
+            "new, news",
+            "hop, hoping",
+            "sing, singed",
+            "she, shed",
+            "leaf, leaving",
+    })
+    public void testDoesNotMixUpDifferentWords(String word, String other) {
+        assertFalse(dictionary.otherForms(word, "en").contains(other));
+        assertFalse(dictionary.otherForms(other, "en").contains(word));
+    }
+
+    @Test
+    public void testKnowsOtherFormsOfSingleEnglishWordsOnly() {
+        assertTrue(dictionary.otherForms("Garten", "de").isEmpty());
+        assertTrue(dictionary.otherForms("give up", "en").isEmpty());
+        assertTrue(dictionary.otherForms("…", "en").isEmpty());
     }
 
     @Test

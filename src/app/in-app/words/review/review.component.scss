@@ -179,6 +179,11 @@ dialog {
     font-size: 36px;
     letter-spacing: -.02em;
   }
+
+  p {
+    font-size: 19px;
+    color: var(--ink-soft);
+  }
 }
 
 @keyframes open {

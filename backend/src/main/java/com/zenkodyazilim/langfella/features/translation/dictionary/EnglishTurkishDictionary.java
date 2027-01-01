@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * The built-in dictionary. It needs no account and no internet, but knows only words and common phrases.
@@ -52,6 +53,41 @@ public class EnglishTurkishDictionary {
             translations.addAll(baseEntry(word));
         }
         return translations.stream().limit(MAX_TRANSLATIONS).toList();
+    }
+
+    /**
+     * The other forms of an English word, to find it in a text: "garden" and "gardens", or "go", "goes" and "went".
+     * Comparatives and adverbs are not included, and neither are the forms of phrases.
+     */
+    public Set<String> otherForms(String text, String language) {
+        var word = normalize(text);
+        if (!isLanguage(language, "en") || word.isEmpty() || word.contains(" ")) {
+            return Set.of();
+        }
+
+        var forms = new LinkedHashSet<String>();
+        for (var base : baseForms(word)) {
+            forms.add(base);
+            irregularForms.forEach((form, bases) -> {
+                if (bases.contains(base)) {
+                    forms.add(form);
+                }
+            });
+            BaseForms.possibleFormsOf(base).stream().filter(form -> baseForms(form).contains(base)).forEach(forms::add);
+        }
+        forms.remove(word);
+        return forms;
+    }
+
+    private List<String> baseForms(String word) {
+        if (irregularForms.containsKey(word)) {
+            return irregularForms.get(word);
+        }
+        // The corrections contain words that only look like a form, such as "evening"
+        if (corrections.containsKey(word) || !BaseForms.isInflected(word)) {
+            return List.of(word);
+        }
+        return BaseForms.of(word).stream().filter(form -> !entry(form).isEmpty()).findFirst().map(List::of).orElse(List.of(word));
     }
 
     private List<String> baseEntry(String word) {

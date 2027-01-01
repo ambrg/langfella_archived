@@ -27,6 +27,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.hamcrest.Matchers.hasItem;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -135,6 +136,22 @@ public class WordControllerUpdateTest {
                 .andExpect(jsonPath("$[0].translations.length()").value(2))
                 .andExpect(jsonPath("$[0].exampleSentences.length()").value(2))
                 .andExpect(jsonPath("$[0].exampleSentences[1].text").value("We sat on the river bank."));
+    }
+
+    @Test
+    @Transactional
+    @DirtiesContext
+    public void testASentenceWithAnotherFormCanBeAdded() throws Exception {
+        TestUsers.save(userRepository, "user");
+        saveWord("story", "hikâye", "It is a story.");
+        long id = wordRepository.findAll().get(0).getId();
+
+        mockMvc.perform(put("/api/words/" + id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"exampleSentencesToAdd\": [\"She told stories.\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.otherForms", hasItem("stories")))
+                .andExpect(jsonPath("$.exampleSentences[1].text").value("She told stories."));
     }
 
     @Test

@@ -3,6 +3,7 @@ import {
     HttpHeaders,
   } from '@angular/common/http';
   import { Injectable } from '@angular/core';
+  import { Word } from '../models/articles';
   import { UserWord } from '../models/word';
   import serverConfig from "./service-config"
 
@@ -43,6 +44,15 @@ import {
       return this.http.get<any>(request.url, {
         headers: request.headers,
       });
+    }
+
+    addSentence(id: string, sentence: string) {
+      return this.http.put<Word>(`${this.wordsUrl}/${id}`, { exampleSentencesToAdd: [sentence] });
+    }
+
+    /** Plans when the word comes back, depending on whether the user knew it. */
+    reviewWord(id: string, known: boolean) {
+      return this.http.post<Word>(`${this.wordsUrl}/${id}/reviews`, { known });
     }
 
     deleteWord(id:string){

@@ -1,5 +1,6 @@
 import { Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
 import { Subscription } from 'rxjs';
+import { Word } from '../../shared/models/articles';
 import { TranslationResult } from '../../shared/models/word';
 import { APP_CONSTANTS } from '../../shared/constants/app.constants';
 import { errorMessage } from '../../shared/services/error-message';
@@ -23,8 +24,11 @@ export class TranslateDialogComponent implements OnInit, OnDestroy {
   /** The sentence the text was found in. It is saved together with the word. */
   @Input() sentence?: string;
   @Input() sourceLanguage?: string;
+  /** The user's word, if the text was saved before */
+  @Input() savedWord?: Word;
   /** Where the text is on the screen */
   @Input() anchor?: DOMRect;
+  @Output() savedEvent = new EventEmitter<Word>();
   @Output() closingEvent = new EventEmitter<void>();
 
   @ViewChild('card', { static: true }) card!: ElementRef<HTMLElement>;
@@ -42,7 +46,24 @@ export class TranslateDialogComponent implements OnInit, OnDestroy {
 
   constructor(private translationService: TranslationService, private wordsService: WordsService) {}
 
+  /** Without the quotation marks that were inside it, a phrase may not be in the sentence as it is */
+  private get exampleSentence(): string | undefined {
+    return this.sentence?.includes(this.text) ? this.sentence : undefined;
+  }
+
+  get saveLabel(): string {
+    if (!this.savedWord) {
+      return 'Save to Words';
+    }
+    return this.savedWord.text?.toLowerCase() === this.text.toLowerCase()
+      ? 'Save this sentence too' : `Save this sentence to “${this.savedWord.text}”`;
+  }
+
   ngOnInit() {
+    const sentences = this.savedWord?.exampleSentences?.map((sentence) => sentence.text);
+    if (sentences && (!this.exampleSentence || sentences.includes(this.exampleSentence))) {
+      this.saveState = 'saved';
+    }
     this.place();
     this.translate();
     this.card.nativeElement.focus({ preventScroll: true });
@@ -102,16 +123,20 @@ export class TranslateDialogComponent implements OnInit, OnDestroy {
     this.saveState = 'saving';
     this.saveError = '';
 
-    this.wordsService.postWord({
-      text: this.text,
-      sourceLanguageCode: this.sourceLanguage,
-      targetLanguageCode: this.translationConfig.targetLanguageCode,
-      translations: this.translations,
-      // Without the quotation marks that were inside it, a phrase may not be in the sentence as it is
-      exampleSentence: this.sentence?.includes(this.text) ? this.sentence : undefined,
-    }).subscribe({
-      next: () => {
+    // A saved word gets the sentence, also if it stands there in another form
+    const request = this.savedWord?.id && this.exampleSentence
+      ? this.wordsService.addSentence(this.savedWord.id, this.exampleSentence)
+      : this.wordsService.postWord({
+        text: this.text,
+        sourceLanguageCode: this.sourceLanguage,
+        targetLanguageCode: this.translationConfig.targetLanguageCode,
+        translations: this.translations,
+        exampleSentence: this.exampleSentence,
+      });
+    request.subscribe({
+      next: (word: Word) => {
         this.saveState = 'saved';
+        this.savedEvent.emit(word);
       },
       error: (err) => {
         this.saveState = 'idle';

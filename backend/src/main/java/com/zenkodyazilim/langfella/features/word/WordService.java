@@ -1,6 +1,7 @@
 package com.zenkodyazilim.langfella.features.word;
 
 import com.zenkodyazilim.langfella.common.exceptions.EntityNotFoundException;
+import com.zenkodyazilim.langfella.features.translation.dictionary.EnglishTurkishDictionary;
 import com.zenkodyazilim.langfella.features.word.dtos.CreateWordDTO;
 import com.zenkodyazilim.langfella.features.word.dtos.UpdateWordDTO;
 import com.zenkodyazilim.langfella.features.word.dtos.WordDTO;
@@ -10,6 +11,7 @@ import com.zenkodyazilim.langfella.features.word.entities.Word;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -19,19 +21,21 @@ import java.util.stream.Collectors;
 @Service
 public class WordService {
     private final WordRepository wordRepository;
+    private final EnglishTurkishDictionary dictionary;
 
-    public WordService(WordRepository wordRepository) {
+    public WordService(WordRepository wordRepository, EnglishTurkishDictionary dictionary) {
         this.wordRepository = wordRepository;
+        this.dictionary = dictionary;
     }
 
     @Transactional(readOnly = true)
     public List<WordDTO> getWords(long userId) {
-        return wordRepository.findByUserIdOrderByIdDesc(userId).stream().map(WordDTO::of).toList();
+        return wordRepository.findByUserIdOrderByIdDesc(userId).stream().map(this::toDTO).toList();
     }
 
     @Transactional(readOnly = true)
     public WordDTO getWordById(long userId, long id) {
-        return WordDTO.of(findWord(userId, id));
+        return toDTO(findWord(userId, id));
     }
 
     /**
@@ -45,7 +49,7 @@ public class WordService {
             var word = existing.get();
             addTranslations(word, createWordDTO.translations());
             createWordDTO.exampleSentence().ifPresent(s -> addExampleSentences(word, Set.of(s)));
-            return WordDTO.of(wordRepository.saveAndFlush(word));
+            return toDTO(wordRepository.saveAndFlush(word));
         }
 
         Word word = new Word(
@@ -68,7 +72,7 @@ public class WordService {
         createWordDTO.exampleSentence().ifPresent(s ->
                 word.setExampleSentences(new HashSet<>(Set.of(new ExampleSentence(s)))));
 
-        return WordDTO.of(wordRepository.save(word));
+        return toDTO(wordRepository.save(word));
     }
 
     @Transactional
@@ -77,7 +81,14 @@ public class WordService {
         updateWordDTO.familiarity().ifPresent(word::setFamiliarity);
         updateWordDTO.translationsToAdd().ifPresent(translations -> addTranslations(word, translations));
         updateWordDTO.exampleSentencesToAdd().ifPresent(sentences -> addExampleSentences(word, sentences));
-        return WordDTO.of(wordRepository.saveAndFlush(word));
+        return toDTO(wordRepository.saveAndFlush(word));
+    }
+
+    @Transactional
+    public WordDTO reviewWord(long userId, long id, boolean known) {
+        var word = findWord(userId, id);
+        word.review(known, LocalDate.now());
+        return toDTO(wordRepository.save(word));
     }
 
     @Transactional
@@ -87,7 +98,11 @@ public class WordService {
 
     @Transactional(readOnly = true)
     public List<WordDTO> getWordsByArticleId(long userId, long articleId) {
-        return wordRepository.findByUserIdAndArticleId(userId, articleId).stream().map(WordDTO::of).toList();
+        return wordRepository.findByUserIdAndArticleId(userId, articleId).stream().map(this::toDTO).toList();
+    }
+
+    private WordDTO toDTO(Word word) {
+        return WordDTO.of(word, dictionary.otherForms(word.getText(), word.getSourceLanguageCode()));
     }
 
     // A word of another user is reported as missing, so that its id reveals nothing.

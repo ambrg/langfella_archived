@@ -13,6 +13,8 @@ export interface Article {
 
 export interface DetailedArticle {
   id?: string;
+  /** False for the texts of the library */
+  own?: boolean;
   userId?: string;
   languageCode?: string;
   title?: string;
@@ -50,9 +52,15 @@ export interface Word {
   id?: string;
   userId?: string;
   text?: string;
+  /** The same word as it may also stand in a text, such as "gardens" for "garden" */
+  otherForms?: string[];
   sourceLanguageCode?: string;
   targetLanguageCode?: string;
-  familiarity?: Familiarity;
+  familiarity?: 'NEW' | 'FAMILIAR' | 'KNOWN';
+  /** Whether the word should be reviewed today */
+  due?: boolean;
+  /** The day of the next review, such as 2027-01-31. Missing if the word was never reviewed. */
+  nextReview?: string;
   articleId?: string;
   translations?: Translation[];
   exampleSentences?: ExampleSentence[];
@@ -63,10 +71,6 @@ export interface ExampleSentence {
   text?: string;
   chapterId?: number;
   articleId?: string;
-}
-
-export interface Familiarity {
-  familiarityLevel?: string;
 }
 
 export interface Translation {
