@@ -1,77 +1,68 @@
-
-@media (min-width:912px){
-    :host{
-        position: absolute;
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        bottom: 0;
-        left: 0;
-        top: 0;
-        width: 80px;
-        background: var(--background-0);
-        font-size: 12px;
-        gap: 12px;
-        padding: 12px 0;
-        
-        .nav_item{
-            align-items: center;
-            display: flex;
-            flex-direction: column;
-            padding: 4px 4px 7px 4px;
-            gap: 4px;
-            cursor: pointer;
-    
-            .icon{
-                width: 64px;
-                display: flex;
-                justify-content: center;
-                padding: 4px;
-                border-radius: 16px;
-            }
-
-            &:hover{
-                .icon{background: var(--primary-light);}
-            }
-        }
-    }
+:host {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  height: 64px;
+  padding: 0 max(24px, 50vw - 520px);
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  backdrop-filter: blur(16px);
 }
 
+.logo {
+  display: block;
+  width: 42px;
+  transition: transform .4s var(--ease-spring);
 
-@media (max-width:912px) {
-    :host{
-        border-top: 1px solid var(--separation-1);
-        position: absolute;
-        display: flex;
-        align-items: center;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        height: 80px;
-        background: var(--background-0);
-        padding: 0 8px;
-    }
+  &:hover {
+    transform: rotate(-6deg) scale(1.06);
+  }
+}
 
-    .nav_item{
-        align-items: center;
-        display: flex;
-        flex: 1;
-        flex-direction: column;
-        padding: 4px 4px 7px 4px;
-        gap: 4px;
+nav {
+  display: flex;
+  gap: 6px;
+  margin-right: auto;
+}
 
-        cursor: pointer;
+.link {
+  position: relative;
+  padding: 4px 10px;
+  font-weight: 600;
+  text-decoration: none;
 
-        .icon{
-            width: 64px;
-            display: flex;
-            justify-content: center;
-            padding: 4px;
-            border-radius: 16px;
-        }
+  span {
+    display: inline-block;
+  }
+}
 
-        &:hover{
-            .icon{background: var(--primary-light);}
-        }
-    }
+// The marker moves to the page that is open. The names have their own transition, so they stay above it.
+.nav_stroke {
+  position: absolute;
+  inset: 5px 2px;
+  z-index: -1;
+  border-radius: 6px;
+  background: var(--marker);
+  view-transition-name: nav-stroke;
+}
+
+.log_out {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ink);
+  }
+}
+
+@media (max-width: 640px) {
+  :host {
+    gap: 12px;
+    padding: 0 16px;
+  }
 }

@@ -1,17 +1,4 @@
 :root {
-    --tertiary: #909568;
-    --primary: #84644D;
-    --primary-light: #F2E4D3;
-    --blue-dark: #1C2A3F;
-    --background-0: #F9F1E9;
-    --background-1: #F9F5F2;
-    --background-2: #FFFCFB;
-    --background-3: #FFFFFF;
-    --shade-1: #2E1502;
-    --white: #FFFFFF;
-    --separation-1: rgba(0, 0, 0, .1);
-
-    /* The new design. Screens move over to these one by one. */
     --paper: #F2E4D3;
     --sheet: #FFFBF6;
     --ink: #2E1502;
@@ -23,36 +10,6 @@
     --font-ui: "Source Sans 3", system-ui, sans-serif;
     --ease: cubic-bezier(.32, .72, 0, 1);
     --ease-spring: cubic-bezier(.3, 1.35, .5, 1);
-}
-
-.bg_tertiary {
-    background: var(--tertiary);
-}
-
-.bg_primary {
-    background: var(--primary);
-}
-
-.bg_blue_dark{
-    background: var(--blue-dark);
-}
-
-.bg_white{
-    background: var(--white);
-}
-
-.c_blue_dark{
-    color: var(--blue-dark);
-}
-
-.c_primary{
-    color: var(--primary);
-}
-
-.c_shade-1{
-    color: var(--shade-1);
-}
-
-.c_white{
-    color: var(--white);
+    --error: #A12A1C;
+    --spine: #1C2A3F;
 }

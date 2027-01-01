@@ -1,13 +1,17 @@
-<h4>{{article.title}}</h4>
-<div class="level_word">
-    <span class="level">{{article.level}}</span>
-    <span class="ms-auto"> <mat-icon class="material-icons-outlined" aria-hidden="false" aria-label="Example home icon" fontIcon="translate"></mat-icon> {{article.wordCount}} </span>
-</div>
-<div class="time">
-    <span>
-        <mat-icon class="material-icons-outlined" aria-hidden="false" aria-label="Example home icon" fontIcon="hourglass_empty"></mat-icon> 
-        @if(article.wordCount){
-            {{estimatedTime(article.wordCount)}}
-        }
+<a class="item" [routerLink]="['/app/read', article.id]" [state]="{ title: article.title }" (click)="opening = true">
+  <span class="book">
+    <span class="front" [class]="'level-' + (level ?? 'none')">
+      <span class="title" [class.long]="(article.title?.length ?? 0) > 34" [class.moving]="opening"
+            [attr.lang]="article.languageCode">{{ article.title }}</span>
+      <span class="author">{{ authors }}</span>
     </span>
-</div>
+  </span>
+  <span class="facts">
+    @if (level) {
+      <span class="level">{{ level }}</span>
+    }
+    @if (article.wordCount) {
+      <span>{{ readingTime(article.wordCount) }}</span>
+    }
+  </span>
+</a>

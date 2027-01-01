@@ -5,6 +5,8 @@
 }
 
 .book {
+  max-width: 720px;
+  margin: 0 auto;
   padding: 16px 24px 96px;
 }
 
@@ -34,10 +36,15 @@
 }
 
 .book_title {
-  margin: 56px 0 0;
+  width: fit-content;
+  margin: 40px 0 0;
   font: 600 clamp(2.5rem, 7vw, 4rem)/1.04 var(--font-text);
   letter-spacing: -.025em;
   text-wrap: balance;
+
+  &.moving {
+    view-transition-name: book-title;
+  }
 }
 
 .author {

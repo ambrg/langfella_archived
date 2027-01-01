@@ -1,84 +1,53 @@
-import { Component } from '@angular/core';
-import { WordsService } from '../../shared/services/words.service';
-import { LogoBasicComponent } from '../../shared/components/logo-basic/logo-basic.component';
+import { Component, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { MatIconModule } from '@angular/material/icon';
+import { finalize } from 'rxjs';
+import { Word } from '../../shared/models/articles';
 import { errorMessage } from '../../shared/services/error-message';
-import { APP_CONSTANTS } from '../../shared/constants/app.constants';
+import { WordsService } from '../../shared/services/words.service';
+import { ReviewComponent } from './review/review.component';
+import { translations } from './translations';
+
+// As long as the animation of a deleted row
+const LEAVING_MS = 300;
 
 @Component({
   selector: 'app-words',
   standalone: true,
-  imports: [LogoBasicComponent, RouterLink, MatIconModule],
+  imports: [ReviewComponent, RouterLink],
   templateUrl: './words.component.html',
   styleUrl: './words.component.scss'
 })
-export class WordsComponent {
+export class WordsComponent implements OnInit {
+  /** The newest word comes first */
+  words: Word[] = [];
+  loading = true;
+  error = '';
+  reviewing = false;
+  leavingId?: string;
 
-  playCard: boolean = false;
-  playCardResult: boolean = false;
-  flashCard: any = null;
+  readonly translations = translations;
 
-  words: any[] = [];
-  error: any;
-  private readonly wordsConfig = APP_CONSTANTS.words;
+  constructor(private wordService: WordsService) {}
 
-  constructor(
-    private wordService: WordsService
-  ){}
+  ngOnInit() {
+    this.wordService.getWords()
+      .pipe(finalize(() => (this.loading = false)))
+      .subscribe({
+        next: (words: Word[]) => {
+          this.words = [...words].sort((a, b) => Number(b.id) - Number(a.id));
+        },
+        error: (err) => (this.error = errorMessage(err)),
+      });
+  }
 
-  ngOnInit(){
-    this.wordService.getWords().subscribe({
-      next: (response) => {
-        console.log(response);
-        this.words = response
+  deleteWord(word: Word) {
+    this.error = '';
+    this.wordService.deleteWord(word.id!).subscribe({
+      next: () => {
+        this.leavingId = word.id;
+        setTimeout(() => (this.words = this.words.filter((other) => other !== word)), LEAVING_MS);
       },
-      error: (err) => {
-        //TO DO: SWITCH CASE ALL ERRORS
-        this.error = errorMessage(err);
-        alert(this.error);
-      }
+      error: (err) => (this.error = errorMessage(err)),
     });
   }
-
-  deleteWord(id:string){
-    this.wordService.deleteWord(id).subscribe({
-      next: (response) => {
-        console.log(response);
-        this.words = this.words.filter(word => word.id !== id);
-      },
-      error: (err) => {
-        //TO DO: SWITCH CASE ALL ERRORS
-        this.error = errorMessage(err);
-        alert(this.error);
-      }
-    });
-  }
-
-  flashcard(){
-    if(this.playCard){
-      this.playCard = false;
-      this.playCardResult = false;
-      this.flashCard = null;
-    }else{
-      this.playCard = true;
-      this.flashCard = this.getRandomElement(this.words);
-      console.log(this.flashCard)
-    }
-  }
-
-  cardResult(){
-    if(this.playCardResult){
-      this.playCardResult = false
-    }else{
-      this.playCardResult = true
-    }
-  }
-
-  getRandomElement(words: any[]) {
-    if(words.length === 0) throw new Error(this.wordsConfig.emptyListErrorMessage);
-    const randomIndex = Math.floor(Math.random() * words.length);
-    return words[randomIndex];
-  }
-
 }

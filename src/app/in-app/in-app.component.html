@@ -1,7 +1,6 @@
-<div class="app_body">
-    <div class="app_container">
-        <router-outlet></router-outlet>
-    </div>
+<div #screen class="screen">
+  <app-navbar></app-navbar>
+  <main>
+    <router-outlet (activate)="screen.scrollTop = 0"></router-outlet>
+  </main>
 </div>
-
-<app-navbar></app-navbar>

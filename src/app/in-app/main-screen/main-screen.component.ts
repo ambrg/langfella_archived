@@ -1,90 +1,58 @@
-import { Component } from '@angular/core';
-import { ReadingListItemComponent } from '../reading-list-item/reading-list-item.component';
-import { LogoBasicComponent } from '../../shared/components/logo-basic/logo-basic.component';
+import { Component, OnInit } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { finalize, forkJoin } from 'rxjs';
+import { LastRead, getLastRead } from '../../shared/last-read';
 import { Article } from '../../shared/models/articles';
 import { ArticleService } from '../../shared/services/articles.service';
-import { errorMessage } from '../../shared/services/error-message';
 import { AuthService } from '../../shared/services/auth.service';
-import { Router } from '@angular/router';
-import { MatIconModule } from '@angular/material/icon';
+import { errorMessage } from '../../shared/services/error-message';
 import { ImportArticlesComponent } from '../import-articles/import-articles.component';
-import { LoadingComponent } from '../../shared/components/loading/loading.component';
-import { finalize, forkJoin } from 'rxjs';
+import { ReadingListItemComponent } from '../reading-list-item/reading-list-item.component';
 
 @Component({
   selector: 'app-main-screen',
   standalone: true,
-  imports: [ReadingListItemComponent, LogoBasicComponent, MatIconModule, ImportArticlesComponent, LoadingComponent],
+  imports: [ReadingListItemComponent, ImportArticlesComponent, RouterLink],
   templateUrl: './main-screen.component.html',
   styleUrl: './main-screen.component.scss',
 })
-export class MainScreenComponent {
-  uname: any = null;
-  showImportArticle: boolean = false;
+export class MainScreenComponent implements OnInit {
+  showImportArticle = false;
   articlesLibrary: Article[] = [];
   importedArticles: Article[] = [];
-  continueReading: Article[] = []
-  error: string = "";
+  continueReading: (LastRead & { book: Article }) | null = null;
+  loading = false;
+  error = '';
 
-  constructor(
-    private router: Router,
-    private articleService: ArticleService,
-    private authService: AuthService
-  ) {}
+  constructor(private articleService: ArticleService, private authService: AuthService) {}
 
-  loading: boolean = false;
+  ngOnInit() {
+    this.load();
+  }
 
-  ngOnInit(): void {
+  load() {
     this.loading = true;
+    this.error = '';
 
     forkJoin({
-      articlesLibrary: this.articleService.getArticles(),
-      importedArticles: this.articleService.getImportedArciles(),
+      library: this.articleService.getArticles(),
+      imported: this.articleService.getImportedArciles(),
     })
-      .pipe(finalize(() => {
-        this.loading = false;
-      }))
+      .pipe(finalize(() => (this.loading = false)))
       .subscribe({
-        next: ({ articlesLibrary, importedArticles }) => {
-          this.articlesLibrary = articlesLibrary;
-          this.importedArticles = importedArticles;
+        next: ({ library, imported }) => {
+          this.articlesLibrary = library;
+          this.importedArticles = imported;
+          this.continueReading = this.findLastRead();
         },
-        error: (err) => {
-          this.error = errorMessage(err);
-          alert(this.error);
-        }
+        error: (err) => (this.error = errorMessage(err)),
       });
   }
 
-  toggleShowImportArticle(){
-    if(this.showImportArticle == true){
-      this.showImportArticle = false
-    }else{
-      this.showImportArticle = true
-    }
+  private findLastRead() {
+    const place = getLastRead(this.authService.user.value?.userId);
+    const book = [...this.articlesLibrary, ...this.importedArticles]
+      .find((article) => String(article.id) === place?.bookId);
+    return place && book ? { ...place, book } : null;
   }
-
-  goToArticle(id: any) {
-    this.router.navigate(['app/read/' + id]);
-  }
-
-   logout() {
-     this.authService.logout()
-       .pipe(finalize(() => {
-         this.router.navigate(['/lobby/login']);
-       }))
-       .subscribe({
-         next: () => {
-           console.log('Logged out successfully');
-         },
-         error: (error) => {
-           this.error = error;
-           console.error('Logout error:', error);
-         }
-       });
-   }
-
-  closeDetail(newData: boolean) {
-    this.showImportArticle = false
-	}
 }

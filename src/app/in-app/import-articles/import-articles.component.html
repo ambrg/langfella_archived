@@ -1,20 +1,26 @@
-<div class="lang_modal">
-  <h4 class="d-flex align-items-center mb-4">
-      Import Content <mat-icon (click)="close()" class="material-icons-outlined ms-auto clickable" aria-hidden="false" fontIcon="close"></mat-icon>
-  </h4>
-  <h6>EPUB</h6>
-  <div class="drop_cont" (dragover)="handleDragOver($event)" (dragleave)="unhighlightDropArea()" (drop)="handleDrop($event)">
-      <div class="file-drop-area" #dropArea>
-          <span class="fake-btn" (click)="fileInput.click()">Choose file</span>
-          <span class="file-msg">or drag and drop file here</span>
-          <input #fileInput class="file-input" (change)="fileChanged($event)" [multiple]="false" accept=".epub" type="file" hidden>
-      </div>
-  </div>
-  @if(error){
-    <p class="error" role="alert">{{ error }}</p>
-  }
+<dialog #dialog aria-labelledby="import-title" (close)="close()" (click)="onBackdrop($event)">
+  <div class="content">
+    <div class="head">
+      <h2 id="import-title">Add a book</h2>
+      <button type="button" class="round_button" aria-label="Close" (click)="dialog.close()">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg>
+      </button>
+    </div>
 
-  @if(loading){
-    <app-loading></app-loading>
-  }
-</div>
+    <div #dropArea class="file-drop-area" [class.loading]="loading" (dragover)="handleDragOver($event)"
+         (dragleave)="unhighlightDropArea()" (drop)="handleDrop($event)">
+      <span class="sheet" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      @if (loading) {
+        <p role="status">Opening your book…</p>
+      } @else {
+        <button type="button" class="button" (click)="fileInput.click()">Choose a file</button>
+        <p class="drop_hint">or drop an EPUB here, up to 50 MB</p>
+      }
+      <input #fileInput class="file-input" type="file" accept=".epub" hidden (change)="fileChanged($event)">
+    </div>
+
+    @if (error) {
+      <p class="error" role="alert">{{ error }}</p>
+    }
+  </div>
+</dialog>

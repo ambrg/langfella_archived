@@ -1,5 +1,4 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
@@ -15,7 +14,7 @@ describe('SignUpComponent', () => {
     authService = jasmine.createSpyObj<AuthService>('AuthService', ['signup']);
 
     await TestBed.configureTestingModule({
-      imports: [SignUpComponent, NoopAnimationsModule],
+      imports: [SignUpComponent],
       providers: [provideRouter([]), { provide: AuthService, useValue: authService }]
     })
     .compileComponents();
@@ -33,9 +32,7 @@ describe('SignUpComponent', () => {
   });
 
   const fill = (password: string) => {
-    component.unameFormControl.setValue('Reader');
-    component.emailFormControl.setValue('reader@example.com');
-    component.passFormControl.setValue(password);
+    component.form.setValue({ userName: 'Reader', email: 'reader@example.com', password });
   };
 
   it('should open the app after signing up', () => {
@@ -51,8 +48,10 @@ describe('SignUpComponent', () => {
   it('should not send a password that is too short', () => {
     fill('short');
     component.submit();
+    fixture.detectChanges();
 
     expect(authService.signup).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('.error').textContent).toContain('8 to 72 characters');
   });
 
   it('should show why the request failed and clear it on the next try', () => {

@@ -1,8 +1,6 @@
-import { Component, EventEmitter, Output, ViewChild, ElementRef } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, Output, ViewChild } from '@angular/core';
 import { ArticleService } from '../../shared/services/articles.service';
 import { Router } from '@angular/router';
-import { LoadingComponent } from '../../shared/components/loading/loading.component';
-import { MatIconModule } from '@angular/material/icon';
 import { errorMessage } from '../../shared/services/error-message';
 
 // The backend refuses larger files
@@ -11,12 +9,11 @@ const MAX_FILE_SIZE = 50 * 1024 * 1024;
 @Component({
   selector: 'app-import-articles',
   standalone: true,
-  imports: [MatIconModule, LoadingComponent],
   templateUrl: './import-articles.component.html',
-  styleUrls: ['./import-articles.component.scss']
+  styleUrl: './import-articles.component.scss'
 })
-export class ImportArticlesComponent {
-  @ViewChild('fileInput') fileInput!: ElementRef<HTMLInputElement>;
+export class ImportArticlesComponent implements AfterViewInit {
+  @ViewChild('dialog') dialog!: ElementRef<HTMLDialogElement>;
   @ViewChild('dropArea') dropArea!: ElementRef<HTMLDivElement>;
   error: string = "";
   loading: boolean = false;
@@ -27,6 +24,10 @@ export class ImportArticlesComponent {
     private articleService: ArticleService,
     private router: Router
   ) {}
+
+  ngAfterViewInit() {
+    this.dialog.nativeElement.showModal();
+  }
 
   fileChanged(event: Event) {
     const input = event.target as HTMLInputElement;
@@ -60,7 +61,7 @@ export class ImportArticlesComponent {
     this.articleService.importEpubFromFile(formData).subscribe({
       next: (response) => {
         this.loading = false;
-        this.router.navigate(['/app/read/' + response.id]);
+        this.router.navigate(['/app/read', response.id], { state: { title: response.title } });
       },
       error: (err) => {
         this.loading = false;
@@ -87,6 +88,13 @@ export class ImportArticlesComponent {
     event.preventDefault();
     this.unhighlightDropArea();
     this.uploadFile(event.dataTransfer?.files[0]);
+  }
+
+  /** The dialog fills its box with its content, so a click on the dialog itself is outside of it. */
+  onBackdrop(event: MouseEvent) {
+    if (event.target === this.dialog.nativeElement) {
+      this.dialog.nativeElement.close();
+    }
   }
 
   close() {

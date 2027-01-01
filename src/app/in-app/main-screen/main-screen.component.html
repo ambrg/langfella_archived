@@ -1,56 +1,53 @@
-<div class="header">
-    <app-logo-basic class="logo"></app-logo-basic>
+<div class="library">
+  @if (error) {
+    <h1>Library</h1>
+    <p class="message" role="alert">{{ error }}</p>
+    <button type="button" class="button" (click)="load()">Try again</button>
+  } @else {
+    @if (continueReading; as place) {
+      <section class="continue">
+        <p class="from">{{ place.book.title }}</p>
+        <h1 class="chapter_title">{{ place.chapterTitle || 'Chapter ' + place.chapter }}</h1>
+        <a class="button" [routerLink]="['/app/read', place.book.id]" [queryParams]="{ chapter: place.chapter }"
+           [state]="{ title: place.book.title }">Continue reading</a>
+      </section>
+    }
 
-    <div (click)="logout()" class="logout clickable ms-auto">
-        <!-- <mat-icon class="material-icons-outlined me-1 clickable" aria-hidden="false" fontIcon="logout"></mat-icon>  -->
-        logout</div>
+    <section>
+      @if (continueReading) {
+        <h2 class="heading">Library</h2>
+      } @else {
+        <h1 class="heading">Library</h1>
+      }
+      <ul class="shelf">
+        @if (loading) {
+          @for (place of [1, 2, 3, 4, 5, 6]; track place) {
+            <li class="waiting" [style.animation-delay.ms]="place * 90"></li>
+          }
+        }
+        @for (article of articlesLibrary; track article.id) {
+          <li [style.animation-delay.ms]="$index * 45"><app-reading-list-item [article]="article"></app-reading-list-item></li>
+        }
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="heading">Your books</h2>
+      <ul class="shelf">
+        <li>
+          <button type="button" class="add" (click)="showImportArticle = true">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            Add an EPUB book
+          </button>
+        </li>
+        @for (article of importedArticles; track article.id) {
+          <li [style.animation-delay.ms]="$index * 45"><app-reading-list-item [article]="article"></app-reading-list-item></li>
+        }
+      </ul>
+    </section>
+  }
 </div>
 
 @if (showImportArticle) {
-    <app-import-articles (closingEvent)="closeDetail($event)"></app-import-articles>
+  <app-import-articles (closingEvent)="showImportArticle = false"></app-import-articles>
 }
-
-@if (continueReading.length) {
-    <div class="list_section">
-        <h5 class="ls_header">
-            Continue Reading
-            <span class="ms-auto clickable">See more</span>
-        </h5>
-        <div class="ls_list">
-            @for (article of articlesLibrary; track $index) {
-                <app-reading-list-item (click)="goToArticle(article.id)" [article]="article"></app-reading-list-item>
-            }
-        </div>
-    </div>
-}
-
-<div class="list_section">
-    <h5 class="ls_header">
-        Library
-        <span class="ms-auto clickable">See more</span>
-    </h5>
-    <div class="ls_list">
-        @for (article of articlesLibrary; track $index) {
-            <app-reading-list-item (click)="goToArticle(article.id)" [article]="article"></app-reading-list-item>
-        }
-    </div>
-</div>
-
-<div class="list_section">
-    <h5 class="ls_header">
-        Imported Contents
-        <mat-icon (click)="toggleShowImportArticle()" class="material-icons-outlined ms-2 clickable" aria-hidden="false" fontIcon="add_circle_outline"></mat-icon>
-
-        <span class="ms-auto clickable">See more</span>
-    </h5>
-    <div class="ls_list">
-        @for (article of importedArticles; track $index) {
-            <app-reading-list-item (click)="goToArticle(article.id)" [article]="article"></app-reading-list-item>
-        }
-    </div>
-</div>
-
-@if (loading) {
-    <app-loading></app-loading>
-}
-

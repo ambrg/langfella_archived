@@ -4,7 +4,7 @@ export interface Article {
   level?: string;
   title?: string;
   source?: string;
-  authors?: string[];
+  authors?: Author[];
   chapterCount?: number;
   wordCount?: number;
   uniqueWordCount?: number;

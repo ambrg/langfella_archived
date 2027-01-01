@@ -1,54 +1,37 @@
-<div class="header">
-    <app-logo-basic class="logo"></app-logo-basic>
-    <div [routerLink]="['/app']" routerLinkActive="router-link-active" class="logout clickable"><mat-icon class="material-icons-outlined ms-2 me-1" aria-hidden="false" aria-label="Example home icon" fontIcon="arrow_back"></mat-icon> Home</div>
-    <button (click)="flashcard()" [disabled]="!words.length" class="ea_button justify-content-center ms-auto bg_tertiary c_white">
-        <mat-icon class="material-icons-outlined me-2" aria-hidden="false" aria-label="Example home icon" fontIcon="content_copy"></mat-icon>
-        Flashcards
-    </button>
+<div class="page">
+  <header>
+    <h1>Words</h1>
+    @if (words.length) {
+      <button type="button" class="button" (click)="reviewing = true">Review {{ words.length === 1 ? '1 card' : words.length + ' cards' }}</button>
+    }
+  </header>
+
+  @if (error) {
+    <p class="message" role="alert">{{ error }}</p>
+  }
+
+  @if (loading) {
+    <div class="waiting" role="status" aria-label="Loading"><i></i><i></i><i></i></div>
+  } @else if (words.length) {
+    <ul class="words">
+      @for (word of words; track word.id) {
+        <li [class.leaving]="word.id === leavingId" [style.--order]="$index < 12 ? $index : 12">
+          <div class="entry">
+            <span class="word"><span class="marked" [attr.lang]="word.sourceLanguageCode">{{ word.text }}</span></span>
+            <span class="translations" [attr.lang]="word.targetLanguageCode">{{ translations(word) }}</span>
+            <button type="button" class="round_button delete" [attr.aria-label]="'Delete ' + word.text" (click)="deleteWord(word)">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.8h4V7M7 7l.8 12.2h8.4L17 7" /></svg>
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  } @else if (!error) {
+    <p class="message">Open a text and choose a word you don't know. When you save it, it appears here.</p>
+    <a class="button" routerLink="/app">Find something to read</a>
+  }
 </div>
 
-<ul class="words">
-    @for (word of words; track $index) {
-        <li>
-            <h5 class="text">
-                {{word.text}}
-                <mat-icon class="material-icons-outlined ms-auto clickable" (click)="deleteWord(word.id)" fontIcon="delete"></mat-icon>
-            </h5>
-            <div class="translations">
-                @for(translation of word.translations; track $index){
-                    @if($index >= 1){
-                        <span> / </span> <span> {{translation.text}} </span>
-                    }@else{
-                        <span> {{translation.text}} </span>
-                    }
-
-                }
-            </div>
-        </li>
-
-    }
-</ul>
-
-@if(playCard){
-    <div class="playCard">
-        <div class="flashcard">
-            <mat-icon (click)="flashcard()" class="material-icons-outlined close clickable" aria-hidden="false" fontIcon="close"></mat-icon>
-            <app-logo-basic class="logo"></app-logo-basic>
-            <div class="translations">
-                @if(playCardResult){
-                    @for(translation of flashCard.translations; track $index){
-                       <span>
-                        {{translation.text}}
-                       </span> 
-                    }
-                }@else{
-                    {{flashCard.text}}
-                }
-            </div>
-            <button (click)="cardResult()" class="ea_button btn_md justify-content-center w-100 bg_tertiary c_white">
-                <mat-icon class="material-icons-outlined me-2" aria-hidden="false" aria-label="Example home icon" fontIcon="loop"></mat-icon>
-                Flip card
-            </button>            
-        </div>
-    </div>
+@if (reviewing) {
+  <app-review [words]="words" (closingEvent)="reviewing = false"></app-review>
 }

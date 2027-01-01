@@ -1,0 +1,36 @@
+// For the login and the sign-up page
+
+h1 {
+  margin: 20px 0 32px;
+  font-size: clamp(2.25rem, 9vw, 2.75rem);
+  line-height: 1.08;
+  letter-spacing: -.025em;
+  text-align: center;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.button {
+  height: 54px;
+  margin-top: 8px;
+  border-radius: 27px;
+}
+
+.error {
+  margin-left: 19px;
+  color: var(--error);
+}
+
+.other {
+  margin-top: 28px;
+  text-align: center;
+
+  a {
+    font-weight: 600;
+    text-underline-offset: 3px;
+  }
+}
