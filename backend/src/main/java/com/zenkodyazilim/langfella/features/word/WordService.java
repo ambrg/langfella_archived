@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -53,7 +54,9 @@ public class WordService {
                 createWordDTO.sourceLanguageCode(),
                 createWordDTO.targetLanguageCode(),
                 createWordDTO.familiarity().orElse(0));
-        word.setTranslations(createWordDTO.translations().stream().map(Translation::new).collect(Collectors.toSet()));
+        // In the given order, because the most common translation comes first
+        word.setTranslations(createWordDTO.translations().stream().map(Translation::new)
+                .collect(Collectors.toCollection(LinkedHashSet::new)));
 
         if (createWordDTO.articleId().isPresent()) {
             word.setArticleId(createWordDTO.articleId().get());

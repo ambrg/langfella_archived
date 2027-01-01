@@ -2,6 +2,7 @@ package com.zenkodyazilim.langfella.features.word.dtos;
 
 import com.zenkodyazilim.langfella.features.word.entities.ExampleSentence;
 import com.zenkodyazilim.langfella.features.word.entities.Familiarity;
+import com.zenkodyazilim.langfella.features.word.entities.Translation;
 import com.zenkodyazilim.langfella.features.word.entities.Word;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -35,7 +36,10 @@ public class WordDTO {
                 .sourceLanguageCode(word.getSourceLanguageCode())
                 .targetLanguageCode(word.getTargetLanguageCode())
                 .familiarity(word.getFamiliarity())
-                .translations(word.getTranslations().stream().map(TranslationDTO::of).collect(Collectors.toSet()))
+                .translations(word.getTranslations().stream()
+                        .sorted(Comparator.comparing(Translation::getId))
+                        .map(TranslationDTO::of)
+                        .collect(Collectors.toCollection(LinkedHashSet::new)))
                 // The newest sentence comes last
                 .exampleSentences(word.getExampleSentences().stream()
                         .sorted(Comparator.comparing(ExampleSentence::getId))

@@ -1,0 +1,220 @@
+# Entries that replace those in en-tr.tsv: words that only make sense inside a sentence, and forms with another common meaning.
+the	(belirli bir şeyi gösterir)
+a	bir
+an	bir
+of	-in, -ın|-den, -dan
+to	-e, -a|-mek, -mak (için)
+in	içinde|-de, -da
+at	-de, -da|-e, -a doğru
+on	üstünde|-de, -da
+from	-den, -dan
+with	ile|-li, -lı
+without	-sız, -siz|olmadan
+by	tarafından|yanında|ile
+for	için|-dir, -dır (süre)|çünkü
+as	gibi|olarak|-iken|çünkü
+than	-den, -dan (daha)
+that	şu, o|ki|-en, -an
+it	o|onu
+him	onu|ona
+her	onun|onu|ona
+his	onun|onunki
+them	onları|onlara
+us	bizi|bize
+himself	kendisi|kendi kendine
+herself	kendisi|kendi kendine
+itself	kendisi|kendi kendine
+themselves	kendileri|kendi kendilerine
+is	-dir, -dır|olmak
+am	-im, -ım|olmak
+are	-dir, -dır|-ler, -lar|olmak
+was	-di, -dı|idi|olmak
+were	-di, -dı|idiler|olmak
+been	olmak|bulunmak
+being	olma|olarak|varlık
+have	sahip olmak|-miş olmak|zorunda olmak
+has	sahip olmak|-miş olmak|zorunda olmak
+had	sahipti|-mişti|zorundaydı
+do	yapmak|etmek
+does	yapmak|etmek
+did	yaptı|etti
+don't	-me, -ma|-mez, -maz
+doesn't	-mez, -maz
+didn't	-medi, -madı
+isn't	değil
+aren't	değil
+wasn't	değildi
+weren't	değildi
+ain't	değil|yok
+haven't	-medi, -madı|yok
+hasn't	-medi, -madı|yok
+hadn't	-memişti, -mamıştı|yoktu
+can	-ebilmek, -abilmek|kutu, teneke
+can't	-emez, -amaz
+cannot	-emez, -amaz
+could	-ebilirdi, -abilirdi|-ebildi, -abildi
+couldn't	-emedi, -amadı|-emezdi, -amazdı
+will	-ecek, -acak|irade|istek|vasiyet
+won't	-meyecek, -mayacak
+would	-erdi, -ardı|-ecekti, -acaktı|isterdi
+wouldn't	-mezdi, -mazdı|-meyecekti, -mayacaktı
+shall	-ecek, -acak|-eyim, -ayım mı?
+should	-meli, -malı
+shouldn't	-memeli, -mamalı
+must	-meli, -malı|zorunda olmak
+mustn't	-memeli, -mamalı
+may	-ebilir, -abilir|belki
+might	-ebilir, -abilir|güç, kuvvet
+i'm	ben -im, -ım
+i'll	ben -eceğim, -acağım
+i've	ben -dim, -dım|bende var
+i'd	ben -erdim, -ardım|ben -miştim
+it's	o -dir, -dır
+that's	o -dir, -dır|işte bu
+there's	var
+let's	haydi, -elim, -alım
+there	orada|oraya|(there is) var
+down	aşağı|aşağıya|kuş tüyü
+up	yukarı|yukarıya
+over	üzerinde|bitmiş|fazla
+off	uzağa|kapalı|-den, -dan (ayrılarak)
+away	uzağa|uzakta
+any	herhangi bir|hiç
+into	içine
+through	içinden|boyunca|aracılığıyla
+fine	iyi, güzel|ince|para cezası
+own	kendi|sahip olmak
+rose	gül|yükseldi
+ground	yer, zemin|toprak|öğüttü
+wound	yara|yaralamak|sardı
+sore	ağrıyan, acıyan|yara
+wretched	perişan, sefil|berbat
+mischief	yaramazlık|zarar
+he'll	o -ecek, -acak
+she'll	o -ecek, -acak
+it'll	o -ecek, -acak
+we'll	biz -eceğiz, -acağız
+you'll	sen -eceksin, -acaksın|siz -eceksiniz
+they'll	onlar -ecekler, -acaklar
+you're	sen -sin, -sın|siz -siniz
+we're	biz -iz, -ız
+they're	onlar -ler, -lar
+you've	sen -din, -dın|sende var
+we've	biz -dik, -dık|bizde var
+they've	onlar -diler, -dılar|onlarda var
+he'd	o -erdi, -ardı|o -mişti
+she'd	o -erdi, -ardı|o -mişti
+you'd	sen -erdin, -ardın|sen -miştin
+we'd	biz -erdik, -ardık|biz -miştik
+they'd	onlar -erdi, -ardı|onlar -mişti
+needn't	gerek yok
+used	kullanmak|-erdi, -ardı (eskiden)|alışkın|kullanılmış
+just	sadece|az önce|tam|adil
+even	bile, hatta|düz|çift (sayı)
+still	hâlâ|yine de|sakin, hareketsiz
+yet	henüz|daha|yine de
+too	çok, fazla|de, da
+well	iyi|peki|kuyu
+back	geri|arka|sırt
+last	son|geçen|sürmek
+right	doğru|sağ|hak
+most	en|çoğu
+best	en iyi
+better	daha iyi
+worse	daha kötü
+worst	en kötü
+least	en az
+else	başka
+once	bir kez|bir zamanlar|-er -mez
+though	-e rağmen|gerçi|yine de
+however	ancak, bununla birlikte|her nasılsa
+nor	ne de
+till	-e kadar, -a kadar
+hardly	neredeyse hiç|güçlükle
+across	karşısında|bir yandan öbür yana
+round	yuvarlak|etrafında|tur
+top	üst, tepe|en üst
+o'clock	saat (tam)
+mine	benimki|maden
+fast	hızlı|sıkıca|oruç tutmak
+asleep	uykuda, uyuyan
+afraid	korkmuş|(be afraid) korkmak
+glad	memnun, sevinçli
+determined	kararlı|belirlemek
+strange	tuhaf, garip|yabancı
+present	şimdiki, mevcut|hediye|sunmak
+case	durum|dava, vaka|kutu, kılıf
+matter	mesele, konu|madde|önemli olmak
+fellow	adam|arkadaş
+sight	görme|manzara|görünüm
+premises	bina, mekân
+slight	hafif, az|küçümsemek
+cry	ağlamak|bağırmak, haykırmak|çığlık
+remark	söylemek, belirtmek|söz, yorum
+observe	gözlemlemek|söylemek, belirtmek
+pass	geçmek|geçit|uzatmak, vermek
+lead	yol göstermek, götürmek|önde olmak|kurşun
+keep	tutmak|saklamak|-meye devam etmek
+leave	ayrılmak|bırakmak|izin
+lie	yatmak, uzanmak|yalan söylemek|yalan
+lay	yatmak, uzanmak|koymak, sermek|yumurtlamak
+laid	koymak, sermek|yumurtlamak
+evening	akşam
+news	haber
+goods	mal, eşya
+clothes	giysi, kıyafet
+spectacles	gözlük
+wicked	kötü, kötü kalpli
+crooked	eğri, çarpık
+naked	çıplak
+stocking	çorap
+shilling	şilin
+herring	ringa balığı
+ceiling	tavan
+pudding	puding
+during	sırasında, boyunca
+according	(according to) -e göre
+besides	ayrıca|-den başka
+sometimes	bazen
+means	yol, araç|(by means of) aracılığıyla|anlamına gelmek
+please	lütfen|memnun etmek
+pleased	memnun
+wonder	merak etmek|hayret, şaşkınlık|harika
+scarcely	neredeyse hiç|güçlükle
+bear	taşımak|katlanmak|ayı
+shine	parlamak|parlatmak
+beg	yalvarmak|dilenmek
+burrow	yuva, oyuk|kazmak
+outside	dışarıda, dışarıya|dış
+affair	iş, mesele|gönül ilişkisi
+wrap	sarmak|paketlemek
+interest	ilgi|çıkar|faiz
+spare	yedek|esirgemek, bağışlamak|ayırmak
+neither	hiçbiri|ne de
+either	ikisinden biri|(either … or) ya … ya da|(olumsuz) de, da
+ourselves	kendimiz|kendi kendimize
+yourselves	kendiniz|kendi kendinize
+handy	kullanışlı|el altında
+wave	dalga|el sallamak|dalgalanmak
+quietly	sessizce
+delicate	narin, ince|hassas
+fancy	hayal gücü|hayal etmek|süslü
+pick	toplamak, koparmak|seçmek|kazma
+reply	cevap vermek|cevap, yanıt
+shake	sallamak|titremek
+spoke	konuştu
+sprang	fırladı, sıçradı
+sprung	fırlamış
+willing	istekli, razı
+placed	koymak, yerleştirmek
+slip	kaymak|sıvışmak|düşmek
+pile	yığın|yığmak
+faint	bayılmak|zayıf, belirsiz
+altogether	büsbütün, tamamen|toplam olarak
+commonplace	sıradan, olağan
+marvellous	harika, şaşılacak
+shabby	eski püskü
+wriggle	kıvranmak, kıpırdanmak
+undid	çözdü, açtı
+labor	emek, iş|çalışmak
+bade	(good-bye) veda etti|emretti
