@@ -57,7 +57,8 @@ const ABBREVIATION = /(?:^|[^\p{L}\p{N}])(?:Mr|Mrs|Ms|Dr|St|Prof|[A-HJ-Z])\.\s*$
 // “Who is there?” asked the giant.
 const GOES_ON = /^[^\p{L}\p{N}]*\p{Ll}/u;
 
-function sentencesIn(text: string) {
+/** Where the sentences of a text start and end. The space after a sentence belongs to it. */
+export function sentencesIn(text: string) {
   // Older browsers take the whole paragraph
   const parts = Intl.Segmenter
     ? Array.from(new Intl.Segmenter(undefined, { granularity: 'sentence' }).segment(text), (part) => part.segment)

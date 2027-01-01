@@ -1,0 +1,133 @@
+svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.toggle {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  transition: transform .3s var(--ease-spring), background-color .2s;
+
+  &:hover, &[aria-expanded=true] {
+    background: rgba(46, 21, 2, .08);
+  }
+
+  &:active {
+    transform: scale(.88);
+  }
+
+  circle {
+    fill: var(--paper);
+    transition: transform .4s var(--ease-spring);
+  }
+
+  // The knobs change places
+  &[aria-expanded=true] circle {
+    &:first-of-type { transform: translateX(-6px); }
+    &:last-of-type { transform: translateX(6px); }
+  }
+}
+
+// Next to the element around this component, which has room for it on a phone
+.panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 264px;
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--sheet);
+  box-shadow: 0 0 0 1px rgba(46, 21, 2, .05), 0 20px 50px -14px rgba(46, 21, 2, .42);
+  transform-origin: calc(100% - 120px) top;
+  animation: grow .38s var(--ease-spring);
+}
+
+.name {
+  display: block;
+  margin: 0 4px 6px;
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+.select {
+  position: relative;
+  margin-bottom: 16px;
+
+  select {
+    width: 100%;
+    height: 44px;
+    padding: 0 40px 0 14px;
+    border: 0;
+    border-radius: 14px;
+    background: rgba(46, 21, 2, .06);
+    color: inherit;
+    font: 600 17px/1 var(--font-ui);
+    text-overflow: ellipsis;
+    appearance: none;
+    cursor: pointer;
+  }
+
+  svg {
+    position: absolute;
+    top: 11px;
+    right: 12px;
+    pointer-events: none;
+  }
+}
+
+.speeds {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 3px;
+  border-radius: 14px;
+  background: rgba(46, 21, 2, .06);
+
+  label {
+    display: grid;
+    place-items: center;
+    height: 38px;
+    border-radius: 11px;
+    cursor: pointer;
+    transition: background-color .25s, box-shadow .25s;
+  }
+
+  .chosen {
+    background: var(--sheet);
+    box-shadow: 0 1px 4px rgba(46, 21, 2, .18);
+    font-weight: 600;
+  }
+
+  label:focus-within:has(:focus-visible) {
+    outline: 2px solid var(--accent);
+  }
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.hint {
+  margin: 14px 4px 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+@keyframes grow {
+  from { opacity: 0; transform: scale(.85); }
+}

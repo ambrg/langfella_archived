@@ -8,17 +8,20 @@
 
     <span class="bar_title" aria-hidden="true">{{ chapterData.title }}</span>
 
-    @if (playingAudio) {
-      <button type="button" class="listen" (click)="stopSpeakText()">
-        <span class="wave" aria-hidden="true"><i></i><i></i><i></i></span>
-        Stop
-      </button>
-    } @else {
-      <button type="button" class="listen" (click)="speakText()">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M8 5.8v12.4a.8.8 0 0 0 1.2.7l9.9-6.2a.8.8 0 0 0 0-1.4L9.2 5.1A.8.8 0 0 0 8 5.8Z" /></svg>
-        Listen
-      </button>
-    }
+    <div class="listening_controls">
+      <app-voice-settings [language]="speechLanguage" (changeEvent)="onVoiceChanged()"></app-voice-settings>
+      @if (playingAudio) {
+        <button type="button" class="listen" (click)="stopSpeakText()">
+          <span class="wave" aria-hidden="true"><i></i><i></i><i></i></span>
+          Stop
+        </button>
+      } @else {
+        <button type="button" class="listen" (click)="speakText()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M8 5.8v12.4a.8.8 0 0 0 1.2.7l9.9-6.2a.8.8 0 0 0 0-1.4L9.2 5.1A.8.8 0 0 0 8 5.8Z" /></svg>
+          Listen
+        </button>
+      }
+    </div>
     <div class="track" aria-hidden="true"></div>
   </header>
 

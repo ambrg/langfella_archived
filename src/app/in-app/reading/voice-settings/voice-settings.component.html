@@ -1,0 +1,40 @@
+<button type="button" class="toggle" aria-label="Voice and speed" [attr.aria-expanded]="open" (click)="toggle()">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 8h8M18 8h2M4 16h2M12 16h8" /><circle cx="15" cy="8" r="2.6" /><circle cx="9" cy="16" r="2.6" />
+  </svg>
+</button>
+
+@if (open) {
+  <div class="panel" role="group" aria-label="Voice and speed">
+    @if (regions.length) {
+      <label class="name" for="voice">Voice</label>
+      <div class="select">
+        <select #select id="voice" (change)="chooseVoice(select.value)">
+          @for (region of regions; track region.name) {
+            <optgroup [label]="region.name">
+              @for (item of region.voices; track item.voiceURI) {
+                <option [value]="item.voiceURI" [selected]="item === voice">{{ nameOf(item) }}</option>
+              }
+            </optgroup>
+          }
+        </select>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
+      </div>
+    }
+
+    <span class="name" id="speed">Speed</span>
+    <div class="speeds" role="radiogroup" aria-labelledby="speed">
+      @for (speed of speeds; track speed.rate) {
+        <label [class.chosen]="speed.rate === rate">
+          <input type="radio" name="speed" [checked]="speed.rate === rate" (change)="chooseRate(speed.rate)">{{ speed.label }}
+        </label>
+      }
+    </div>
+
+    @if (!voice) {
+      <p class="hint">{{ noVoice }}</p>
+    } @else if (!isNatural(voice)) {
+      <p class="hint">Voices sound more natural in Microsoft Edge.</p>
+    }
+  </div>
+}
