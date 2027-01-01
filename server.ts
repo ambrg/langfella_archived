@@ -44,11 +44,13 @@ export function app(): express.Express {
 }
 
 function run(): void {
-  const port = process.env['PORT'] || 4000;
+  const port = Number(process.env['PORT'] || 4000);
+  // Without a host, every device in the network can open the app
+  const host = process.env['HOST'];
 
   // Start up the Node server
   const server = app();
-  server.listen(port, () => {
+  server.listen({ port, host }, () => {
     console.log(`Node Express server listening on http://localhost:${port}`);
   });
 }

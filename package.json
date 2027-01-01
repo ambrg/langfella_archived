@@ -4,14 +4,14 @@
   "scripts": {
     "ng": "ng",
     "watch": "ng build --watch --configuration development",
-    "start": "node dist/langfella/server/server.mjs",
+    "start": "node start.mjs",
     "dev": "ng serve --host 0.0.0.0",
     "build": "ng build",
     "test": "ng test",
     "serve:ssr:Langfella": "node dist/langfella/server/server.mjs",
     "compodoc": "compodoc -p tsconfig.json -s -r 4201",
     "ionic:build": "npm run build",
-    "ionic:serve": "npm run start"
+    "ionic:serve": "npm run serve:ssr:Langfella"
   },
   "private": true,
   "dependencies": {
@@ -35,6 +35,8 @@
     "@capacitor/ios": "5.7.0",
     "@capacitor/keyboard": "5.0.8",
     "@capacitor/status-bar": "5.0.7",
+    "@fontsource-variable/source-sans-3": "^6.0.2",
+    "@fontsource-variable/source-serif-4": "^6.0.3",
     "express": "^4.18.2",
     "jquery": "^3.7.1",
     "rxjs": "~7.8.0",

@@ -1,50 +1,73 @@
 # Langfella
 
-Langfella is a language-learning app for reading in a foreign language. Import an EPUB or pick an article from the library, select a word to translate it, listen to the chapter, and save words to review as flashcards.
+Langfella helps you learn a language by reading. Open a text from the library or your own EPUB book and choose any word you don't know: its translation appears right there, so you never lose the story. Words you save come back as flashcards, together with the sentence you found them in. For now it is made for Turkish speakers who read English.
 
-This repository is a fork of [sasavas/langfella_archived](https://github.com/sasavas/langfella_archived). The `backend/` folder comes from [sasavas/langfellaapi](https://github.com/sasavas/langfellaapi).
+![The start page with a sentence whose words can be translated](docs/start-page.png)
 
-## Stack
+![The library with six texts, and a place to add your own books](docs/library.png)
 
-- Frontend: Angular 17 (standalone components, server-side rendering), Angular Material, and Capacitor 5 for Android and iOS. Tests run on Karma and Jasmine.
-- Backend: Java 21, Spring Boot 3, and an H2 database in a local file.
+## Start it
 
-## Getting started
+You need [Node.js](https://nodejs.org) 20 or later and a Java 21 JDK (on Windows: `winget install Microsoft.OpenJDK.21`). Then, in the project folder:
 
-You need Node.js 22, Java 21 and Chrome (for the tests).
+```bash
+npm start
+```
 
-Start the backend, which listens on <http://localhost:8000>:
+This installs and builds whatever is missing, starts the app and opens it at <http://localhost:4000>. The first time takes a few minutes and needs the internet. Later starts take seconds. Press Ctrl+C to stop.
+
+Create an account with any email address; no email is sent. Accounts, books and words are stored on your computer, in `backend/data/`. Delete that folder to start over.
+
+**Translations need an API key.** Without one, everything else works, but each word shows "No translation found". See [backend/README.md](backend/README.md) for the setup.
+
+If something goes wrong, look in `backend/data/langfella.log`.
+
+## What it can do
+
+- Six texts from level A2 to C1, and import of your own EPUB books
+- Translation of a word or a phrase while you read
+- Reading aloud, with the current sentence marked
+- Saved words with their original sentence, and flashcards to review them
+- Continues where you stopped reading
+
+## How it is built
+
+| Folder | Contents |
+|---|---|
+| `src/app/onboarding/` | Start page, login and sign-up |
+| `src/app/in-app/` | Library, reader, words and flashcards |
+| `src/app/shared/`, `src/app/core/` | Services, shared components, route guard and login handling |
+| `backend/` | The API: accounts, texts, EPUB import, words, translation |
+| `start.mjs` | The script behind `npm start` |
+
+- Frontend: Angular 17 with server-side rendering. No UI library is used for the screens; colours, type and motion are defined in `src/assets/css/`.
+- Backend: Java 21, Spring Boot 3 and an H2 database in a local file.
+
+## Develop
+
+Start the backend on <http://localhost:8000>:
 
 ```bash
 cd backend
 ./mvnw spring-boot:run
 ```
 
-Start the frontend in a second terminal:
+Start the frontend in a second terminal. It opens at <http://localhost:4200> and reloads when you change the code:
 
 ```bash
 npm ci
-npm run dev
+npx ng serve
 ```
 
-The app opens at <http://localhost:4200>. `npm run dev` also makes it reachable from other devices on your network, but login only works on the computer that runs the backend.
-
-Translations need an API key. See [backend/README.md](backend/README.md).
-
-## Build and test
+Run the tests (the frontend tests need Chrome):
 
 ```bash
-npm run build
-npm start
 npx ng test --watch=false --browsers=ChromeHeadless
-cd backend && ./mvnw package
+cd backend && ./mvnw test
 ```
 
-`npm start` serves the production build at <http://localhost:4000>.
+## Origin
 
-## More documentation
+This is a fork of [sasavas/langfella_archived](https://github.com/sasavas/langfella_archived). The `backend/` folder continues [sasavas/langfellaapi](https://github.com/sasavas/langfellaapi), with its history.
 
-- [DOCUMENTATION.md](DOCUMENTATION.md): code structure, routes and services
-- [CODE_REVIEW.md](CODE_REVIEW.md): review from May 2026
-
-Both were written before some later fixes. For example, route guards, the auth interceptor and environment files now exist.
+[DOCUMENTATION.md](DOCUMENTATION.md) and [CODE_REVIEW.md](CODE_REVIEW.md) are from May 2026 and describe the app before this work.
