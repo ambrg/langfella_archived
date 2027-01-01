@@ -1,6 +1,7 @@
 package com.zenkodyazilim.langfella.features.translation;
 
 import com.zenkodyazilim.langfella.features.learner.api.LearnerServiceApi;
+import com.zenkodyazilim.langfella.features.translation.dictionary.EnglishTurkishDictionary;
 import com.zenkodyazilim.langfella.features.translation.dtos.TranslationDTO;
 import com.zenkodyazilim.langfella.features.translation.dtos.TranslationRequest;
 import com.zenkodyazilim.langfella.features.translation.services.TranslationServiceGateway;
@@ -9,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -21,6 +23,7 @@ public class TranslationService {
     private static final Logger logger = LoggerFactory.getLogger(TranslationService.class);
     private final LearnerServiceApi learnerService;
     private final List<TranslationServiceGateway> services;
+    private final EnglishTurkishDictionary dictionary;
 
     private TranslationServiceGateway getTranslationService(String serviceName) {
         return services.stream().filter(t -> t.getServiceName().equalsIgnoreCase(serviceName)).findFirst().orElseThrow();
@@ -31,9 +34,6 @@ public class TranslationService {
         var translators = learnerService.getLearnerTranslators(userId).stream()
                 .filter(t -> getTranslationService(t.getTranslatorName()).isConfigured())
                 .toList();
-        if (translators.isEmpty()) {
-            logger.warn("No translation service is set up. See backend/README.md for the API keys.");
-        }
 
         // Create CompletableFuture for each translation task
         List<CompletableFuture<Optional<TranslationDTO>>> futures = translators.stream()
@@ -58,7 +58,12 @@ public class TranslationService {
                 .map(CompletableFuture::join) // Join each future to get the result
                 .filter(result -> result != null && result.isPresent()) // Filter out null results
                 .map(Optional::get)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+
+        // The dictionary works without an API key. Its translations come after those of the services.
+        if (dictionary.supports(translationRequest.getSourceLanguage(), translationRequest.getTargetLanguage())) {
+            dictionary.lookUp(translationRequest.getWord()).stream().map(TranslationDTO::new).forEach(translationDTOs::add);
+        }
 
         logger.info("Translation process completed for userId: {}. Word: {}, Translation: {}",
                 userId, translationRequest.getWord(), translationDTOs.stream().map(TranslationDTO::getTranslation).collect(Collectors.joining(", ")));

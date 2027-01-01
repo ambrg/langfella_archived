@@ -58,6 +58,29 @@ describe('authInterceptor', () => {
     expect(TestBed.inject(AuthService).token).toBe('new');
   });
 
+  const login = (secondsLeft: number) => {
+    const jwt = `e30.${btoa(JSON.stringify({ exp: Date.now() / 1000 + secondsLeft }))}.x`;
+    localStorage.setItem('user', JSON.stringify({ email: 'a@b.co', userId: 1, _jwt: jwt }));
+    return jwt;
+  };
+
+  it('should get a new login first when the old one is known to have expired', () => {
+    login(-60);
+    http.post(articles, 'a large book').subscribe();
+
+    backend.expectNone(articles);
+    backend.expectOne(refresh).flush({ email: 'a@b.co', userId: 1, jwt: 'new' });
+
+    expect(authorization(backend.expectOne(articles))).toBe('Bearer new');
+  });
+
+  it('should use a login that is still valid', () => {
+    const jwt = login(60);
+    http.get(words).subscribe();
+
+    expect(authorization(backend.expectOne(words))).toBe(`Bearer ${jwt}`);
+  });
+
   it('should refresh once for requests that fail together', () => {
     http.get(words).subscribe();
     http.get(articles).subscribe();
