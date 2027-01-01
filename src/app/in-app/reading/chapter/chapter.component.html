@@ -1,152 +1,75 @@
-@if (chapterData) {
-    <div class="header">
-        <app-logo-basic class="logo"></app-logo-basic>
+<div #reader class="reader" tabindex="-1" (click)="onClick($event)"
+     [class.picking]="picks.length && !closing" [class.listening]="playingAudio">
+  <header class="bar">
+    <button type="button" class="back" (click)="close()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
+      <span>{{ bookTitle || 'Back to book' }}</span>
+    </button>
 
-        <div (click)="close()" class="logout clickable"><mat-icon class="material-icons-outlined ms-2 me-1" aria-hidden="false" aria-label="Example home icon" fontIcon="arrow_back"></mat-icon> Back to book</div>
-        @if(playingAudio){
-            <button (click)="stopSpeakText()" mat-raised-button class="ea_button justify-content-center ms-auto bg_tertiary c_white">
-                <mat-icon class="material-icons-outlined me-2" aria-hidden="false" aria-label="Example home icon" fontIcon="stop_circle"></mat-icon>
-                Stop audio
-            </button>
-        }@else{
-            <button (click)="speakText()" mat-raised-button class="ea_button justify-content-center ms-auto bg_tertiary c_white">
-                <mat-icon class="material-icons-outlined me-2" aria-hidden="false" aria-label="Example home icon" fontIcon="play_circle"></mat-icon>
-                Start audio
-            </button>
-        }
+    <span class="bar_title" aria-hidden="true">{{ chapterData.title }}</span>
 
-    </div>
+    @if (playingAudio) {
+      <button type="button" class="listen" (click)="stopSpeakText()">
+        <span class="wave" aria-hidden="true"><i></i><i></i><i></i></span>
+        Stop
+      </button>
+    } @else {
+      <button type="button" class="listen" (click)="speakText()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M8 5.8v12.4a.8.8 0 0 0 1.2.7l9.9-6.2a.8.8 0 0 0 0-1.4L9.2 5.1A.8.8 0 0 0 8 5.8Z" /></svg>
+        Listen
+      </button>
+    }
+    <div class="track" aria-hidden="true"></div>
+  </header>
 
-    <div class="d-flex">
-        @if (chapterData.title) {
-            <h1 class="article_header my-4"> {{chapterData.title}} </h1>
-        }@else {
-            <h1 class="article_header my-4"> Untitled Chapter </h1>
-        }
+  <article #page class="page" [attr.lang]="sourceLanguage">
+    <h1 #title class="title">{{ chapterData.title || 'Untitled chapter' }}</h1>
+    <p class="time" lang="en">
+      @if (readingTime) {
+        <span>{{ readingTime }}</span>
+      }
+      Choose any word to translate it.
+    </p>
 
-    </div>
-
-    @if(OS == 'Windows' || OS == 'MacOS' ||  OS == 'Linux'){
-        @for (section of chapterData.contents; track $index) {
-            <div #sectionRef [ngClass]="{'readingNow': $index == currentSectionIndex && playingAudio}">
-                @if (section.tag == 'p') {
-                    <p class="my-2 lang-cont p" (click)="getClickedWord($event)">
-                    {{section.content}}
-                    </p>
-                }@else if (section.tag == 'h1') {
-                    <h2 class="my-2 lang-cont" (click)="getClickedWord($event)">
-                    {{section.content}}
-                    </h2>
-                }@else if (section.tag == 'h2') {
-                    <h2 class="my-2 lang-cont" (click)="getClickedWord($event)">
-                    {{section.content}}
-                    </h2>
-                }@else if (section.tag == 'h3') {
-                    <h3 class="my-2 lang-cont" (click)="getClickedWord($event)">
-                    {{section.content}}
-                    </h3>
-                }@else if (section.tag == 'h4') {
-                    <h4 class="my-2 lang-cont" (click)="getClickedWord($event)">
-                    {{section.content}}
-                    </h4>
-                }@else if (section.tag == 'h5') {
-                    <h5 class="my-2 lang-cont" (click)="getClickedWord($event)">
-                    {{section.content}}
-                    </h5>
-                }
-                @else if (section.tag == 'h6') {
-                    <h6 class="my-2 lang-cont" (click)="getClickedWord($event)">
-                    {{section.content}}
-                    </h6>
-                }
-            </div>
-        }
-    }@else if(OS == 'ipadOS' || OS == 'iOS'){
-        @for (section of chapterData.contents; track $index) {
-            <div #sectionRef [ngClass]="{'readingNow': $index == currentSectionIndex && playingAudio}">
-                @if (section.tag == 'p') {
-                    <p class="my-2 lang-cont p" (touchend)="getClickedWord($event)">
-                    {{section.content}}
-                    </p>
-                }@else if (section.tag == 'h1') {
-                    <h2 class="my-2 lang-cont" (touchend)="getClickedWord($event)">
-                    {{section.content}}
-                    </h2>
-                }@else if (section.tag == 'h2') {
-                    <h2 class="my-2 lang-cont" (touchend)="getClickedWord($event)">
-                    {{section.content}}
-                    </h2>
-                }@else if (section.tag == 'h3') {
-                    <h3 class="my-2 lang-cont" (touchend)="getClickedWord($event)">
-                    {{section.content}}
-                    </h3>
-                }@else if (section.tag == 'h4') {
-                    <h4 class="my-2 lang-cont" (touchend)="getClickedWord($event)">
-                    {{section.content}}
-                    </h4>
-                }@else if (section.tag == 'h5') {
-                    <h5 class="my-2 lang-cont" (touchend)="getClickedWord($event)">
-                    {{section.content}}
-                    </h5>
-                }
-                @else if (section.tag == 'h6') {
-                    <h6 class="my-2 lang-cont"  (touchend)="getClickedWord($event)">
-                    {{section.content}}
-                    </h6>
-                }
-            </div>
-        }
-    }@else if(OS == 'Android'){
-        @for (section of chapterData.contents; track $index) {
-            <div #sectionRef [ngClass]="{'readingNow': $index == currentSectionIndex && playingAudio}">
-                @if (section.tag == 'p') {
-                    <p class="my-2 lang-cont p" oncontextmenu="event.preventDefault()">
-                    {{section.content}}
-                    </p>
-                }@else if (section.tag == 'h1') {
-                    <h2 class="my-2 lang-cont" oncontextmenu="event.preventDefault()">
-                    {{section.content}}
-                    </h2>
-                }@else if (section.tag == 'h2') {
-                    <h2 class="my-2 lang-cont" oncontextmenu="event.preventDefault()">
-                    {{section.content}}
-                    </h2>
-                }@else if (section.tag == 'h3') {
-                    <h3 class="my-2 lang-cont" oncontextmenu="event.preventDefault()">
-                    {{section.content}}
-                    </h3>
-                }@else if (section.tag == 'h4') {
-                    <h4 class="my-2 lang-cont" oncontextmenu="event.preventDefault()">
-                    {{section.content}}
-                    </h4>
-                }@else if (section.tag == 'h5') {
-                    <h5 class="my-2 lang-cont" oncontextmenu="event.preventDefault()">
-                    {{section.content}}
-                    </h5>
-                }
-                @else if (section.tag == 'h6') {
-                    <h6 class="my-2 lang-cont" oncontextmenu="event.preventDefault()">
-                    {{section.content}}
-                    </h6>
-                }
-            </div>
-        }
+    @for (section of chapterData.contents; track $index) {
+      @if (section.tag === 'p' || !section.tag) {
+        <p #sectionRef class="text" [class.now]="$index === currentSectionIndex">{{ section.content }}</p>
+      } @else {
+        <h2 #sectionRef class="text subheading" [class.now]="$index === currentSectionIndex">{{ section.content }}</h2>
+      }
     }
 
-}
-@if (translation && OS !== 'Android') {
-    <app-translate-dialog [ngClass]="OS == 'Android' || OS == 'iOS' ? 'mobile' : 'web'" (closingEvent)="closeTranslate()" [translatedText]="translated" [userWord]="userWord" [translateText]="translation"></app-translate-dialog>
+    @for (pick of picks; track pick) {
+      @for (stroke of pick.strokes; track $index) {
+        <i class="stroke" [class.closing]="closing" [style.left.px]="stroke.left" [style.top.px]="stroke.top"
+           [style.width.px]="stroke.width" [style.height.px]="stroke.height" [style.animation-delay.ms]="$index * 90"></i>
+      }
+    }
+  </article>
+
+  <footer class="end">
+    @if (nextTitle) {
+      <button type="button" class="next" (click)="nextEvent.emit()">
+        <span class="hint">Next chapter</span>
+        <span class="next_title">{{ nextTitle }}</span>
+      </button>
+    } @else {
+      <button type="button" class="next" (click)="close()">
+        <span class="hint">You've reached the end</span>
+        <span class="next_title">Back to {{ bookTitle || 'the book' }}</span>
+      </button>
+    }
+  </footer>
+</div>
+
+@for (pick of picks; track pick) {
+  <app-translate-dialog [text]="pick.text" [anchor]="pick.anchor" [sourceLanguage]="sourceLanguage"
+                        [class.closing]="closing" (closingEvent)="closeTranslation()"></app-translate-dialog>
 }
 
-@if (androidTranslation && showAndroidTranslation) {
-    <app-translate-dialog [ngClass]="OS == 'Android' || OS == 'iOS' ? 'mobile' : 'web'" (closingEvent)="closeTranslate()" [translatedText]="translated" [userWord]="userWord" [translateText]="androidTranslation"></app-translate-dialog>
+@if (touchSelection) {
+  <button type="button" class="floating action" (click)="pickSelection()">Translate selection</button>
 }
-
-@if (translation && OS == 'Android'){
-    <div class="translate_android">
-        <div class="td_content">
-            {{translation}}
-        </div>        
-        <button [disabled]="maxCharAndroid" [ngClass]="{'ea_disabled': maxCharAndroid}" (click)="translateForAndroid()" mat-raised-button class="ea_button w-100 justify-content-center bg_tertiary c_white">Translate this</button>
-    </div>
+@if (notice) {
+  <p class="floating" role="status">{{ notice }}</p>
 }
