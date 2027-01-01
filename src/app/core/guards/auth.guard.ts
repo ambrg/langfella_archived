@@ -1,9 +1,16 @@
-import { inject } from '@angular/core';
+import { isPlatformServer } from '@angular/common';
+import { PLATFORM_ID, inject } from '@angular/core';
 import { CanActivateChildFn, CanActivateFn, Router, UrlTree } from '@angular/router';
 import { map, take } from 'rxjs/operators';
 import { AuthService } from '../../shared/services/auth.service';
 
 const resolveAuthOrRedirect = () => {
+  // The login is stored in the browser. The server renders nothing here, so that
+  // a reload does not show the login page to someone who is logged in.
+  if (isPlatformServer(inject(PLATFORM_ID))) {
+    return false;
+  }
+
   const authService = inject(AuthService);
   const router = inject(Router);
 

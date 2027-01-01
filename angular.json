@@ -30,6 +30,8 @@
               "src/assets"
             ],
             "styles": [
+              "@fontsource-variable/source-sans-3/wght.css",
+              "@fontsource-variable/source-serif-4/opsz.css",
               "src/styles.scss"
             ],
             "scripts": [],
