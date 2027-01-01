@@ -4,6 +4,8 @@ import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
 
 import { ArticleService } from '../../shared/services/articles.service';
 import { Content, DetailedArticle } from '../../shared/models/articles';
+import { getLastRead } from '../../shared/last-read';
+import { AuthService } from '../../shared/services/auth.service';
 import { ReadingComponent } from './reading.component';
 
 describe('ReadingComponent', () => {
@@ -19,6 +21,7 @@ describe('ReadingComponent', () => {
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { params, queryParams } },
         { provide: ArticleService, useValue: { getArticle } },
+        { provide: AuthService, useValue: { user: { value: { userId: 'test-7' } } } },
       ],
     });
     const fixture = TestBed.createComponent(ReadingComponent);
@@ -87,5 +90,15 @@ describe('ReadingComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Book');
+  });
+
+  it('should remember the chapter that was opened last', () => {
+    create(() => of({ id: '5', title: 'Book', chapters: [{ title: 'One' }, { title: 'Two' }] }));
+    expect(getLastRead('test-7')).toBeNull();
+
+    queryParams.next({ chapter: '2' });
+    queryParams.next({});
+    expect(getLastRead('test-7')).toEqual({ bookId: '5', chapter: 2, chapterTitle: 'Two' });
+    localStorage.removeItem('last-read-test-7');
   });
 });

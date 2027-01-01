@@ -1,0 +1,50 @@
+<dialog #dialog aria-label="Review" (close)="closingEvent.emit()">
+  <div class="bar">
+    <button type="button" class="round_button" aria-label="Close" (click)="dialog.close()">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg>
+    </button>
+    <div class="track" role="progressbar" aria-label="Words you know" aria-valuemin="0" [attr.aria-valuemax]="words.length"
+         [attr.aria-valuenow]="known"><i [style.transform]="'scaleX(' + known / words.length + ')'"></i></div>
+    <span class="count">{{ known }} of {{ words.length }}</span>
+  </div>
+
+  @if (cards[0]; as first) {
+    <div class="stage">
+      @if (cards.length > 1) {
+        <div class="under" aria-hidden="true"></div>
+      }
+      <!-- A list, because @for then creates a new card for every turn -->
+      @for (card of [first]; track card) {
+        <div class="card_space" [class.leave-right]="leaving === 'known'" [class.leave-left]="leaving === 'again'">
+          <div class="flip" [class.turned]="turned" (click)="turn()">
+            <div class="face" [attr.aria-hidden]="turned">
+              <span class="word" [attr.lang]="card.word.sourceLanguageCode">{{ card.word.text }}</span>
+            </div>
+            <div class="face back" [attr.aria-hidden]="!turned" aria-live="polite">
+              <span class="small"><span class="marked" [attr.lang]="card.word.sourceLanguageCode">{{ card.word.text }}</span></span>
+              <span class="translation" [attr.lang]="card.word.targetLanguageCode">{{ translations(card.word) }}</span>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="actions">
+      @if (turned) {
+        <button type="button" class="button quiet" (click)="next('again')">Ask me again</button>
+        <button type="button" class="button" #main (click)="next('known')">I knew it</button>
+      } @else {
+        <button type="button" class="button" #main (click)="turn()">Show translation</button>
+      }
+    </div>
+  } @else {
+    <div class="end">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" pathLength="1" /></svg>
+      <h2>You knew every word.</h2>
+      <div class="actions">
+        <button type="button" class="button quiet" (click)="start()">Review again</button>
+        <button type="button" class="button" #main (click)="dialog.close()">Back to words</button>
+      </div>
+    </div>
+  }
+</dialog>

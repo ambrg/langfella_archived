@@ -6,8 +6,10 @@
 
   @if (error) {
     <p class="error" role="alert">{{ error }}</p>
-  } @else if (article) {
-    <h1 class="book_title">{{ article.title }}</h1>
+  } @else if (title) {
+    <h1 class="book_title" [class.moving]="!chapter">{{ title }}</h1>
+  }
+  @if (article) {
     @if (authors) {
       <p class="author">{{ authors }}</p>
     }
@@ -37,7 +39,7 @@
         </li>
       }
     </ol>
-  } @else {
+  } @else if (!error) {
     <div class="waiting" role="status" aria-label="Loading"><i></i><i></i><i></i></div>
   }
 </div>

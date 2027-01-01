@@ -9,6 +9,4 @@ import { RouterOutlet } from '@angular/router';
   templateUrl: './in-app.component.html',
   styleUrl: './in-app.component.scss'
 })
-export class InAppComponent {
-  isAuthenticated: boolean = false;
-}
+export class InAppComponent {}

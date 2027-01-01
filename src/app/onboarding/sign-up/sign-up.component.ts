@@ -1,72 +1,45 @@
 import { Component } from '@angular/core';
-import {
-  FormControl,
-  FormGroupDirective,
-  NgForm,
-  Validators,
-  FormsModule,
-  ReactiveFormsModule,
-} from '@angular/forms';
-import {ErrorStateMatcher} from '@angular/material/core';
-import {MatInputModule} from '@angular/material/input';
-import {MatFormFieldModule} from '@angular/material/form-field';
-import { AuthService } from '../../shared/services/auth.service';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { LoadingComponent } from '../../shared/components/loading/loading.component';
-
-export class MyErrorStateMatcher implements ErrorStateMatcher {
-  isErrorState(control: FormControl | null, form: FormGroupDirective | NgForm | null): boolean {
-    const isSubmitted = form && form.submitted;
-    return !!(control && control.invalid && (control.dirty || control.touched || isSubmitted));
-  }
-}
+import { FieldComponent } from '../../shared/components/field/field.component';
+import { AuthService } from '../../shared/services/auth.service';
 
 @Component({
   selector: 'app-sign-up',
   standalone: true,
-  imports: [FormsModule, MatFormFieldModule, MatInputModule, ReactiveFormsModule, RouterLink, LoadingComponent],
+  imports: [ReactiveFormsModule, FieldComponent, RouterLink],
   templateUrl: './sign-up.component.html',
-  styleUrl: './sign-up.component.scss'
+  styleUrl: '../form.scss'
 })
 export class SignUpComponent {
-  email: string = "";
-  password: string = "";
-  username: string = "";
-  error: string = "";
-  loading: boolean = false;
+  readonly form = new FormGroup({
+    userName: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(4)] }),
+    email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
+    password: new FormControl('', {
+      nonNullable: true, validators: [Validators.required, Validators.minLength(8), Validators.maxLength(72)],
+    }),
+  });
+  submitted = false;
+  loading = false;
+  error = '';
 
-  emailFormControl = new FormControl('', [Validators.required, Validators.email]);
-  passFormControl = new FormControl('', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]);
-  unameFormControl = new FormControl('', [Validators.required, Validators.minLength(4)])
+  constructor(private authService: AuthService, private router: Router) {}
 
-  matcher = new MyErrorStateMatcher();
-
-  constructor(
-    private authService: AuthService,
-    private router: Router
-  ){}
-
-   submit(){
-     if (this.emailFormControl.invalid || this.passFormControl.invalid || this.unameFormControl.invalid) {
-       return;
-     }
-     this.loading = true;
-     this.error = '';
-     this.authService.signup(this.email, this.password, this.username).subscribe({
-       next: () => {
-         this.router.navigate(['/app']);
-         this.loading = false;
-       },
-       error: (err) => {
-         this.error = typeof err === 'string' ? err : (err?.detail || 'Signup failed');
-         this.loading = false;
-         console.error('Signup error:', this.error);
-       }
-     })
-     }
-    clear(){
-    this.email ="";
-    this.password = "";
-    this.username = "";
+  submit() {
+    this.submitted = true;
+    this.error = '';
+    if (this.form.invalid || this.loading) {
+      return;
     }
+
+    this.loading = true;
+    const { email, password, userName } = this.form.getRawValue();
+    this.authService.signup(email, password, userName).subscribe({
+      next: () => this.router.navigate(['/app']),
+      error: (message: string) => {
+        this.loading = false;
+        this.error = message;
+      },
+    });
+  }
 }

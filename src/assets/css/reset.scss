@@ -95,10 +95,33 @@ html,
 body {
 	height: 100%;
 	width: 100%;
-	font-weight: 300;
-	color: var(--shade-1);
 	position: relative;
-	font-family: 'Roboto', 'sans-serif';
+}
+
+body {
+	background: var(--paper);
+	color: var(--ink);
+	font: 400 17px/1.5 var(--font-ui);
+	-webkit-tap-highlight-color: transparent;
+	-webkit-text-size-adjust: 100%;
+}
+
+h1, h2, h3 {
+	margin: 0;
+	font: 600 1rem/1.2 var(--font-text);
+}
+
+ol, ul {
+	list-style: none;
+}
+
+a {
+	color: inherit;
+}
+
+button, input {
+	font: inherit;
+	color: inherit;
 }
 
 /* SCROLLBAR */
@@ -112,7 +135,7 @@ body {
 
 /* Track */
 ::-webkit-scrollbar-track {
-	background-color: var(background-3);
+	background-color: transparent;
 }
 
 /* Handle */

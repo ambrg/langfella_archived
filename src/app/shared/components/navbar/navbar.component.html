@@ -1,33 +1,14 @@
-<div (click)="goTo(1)" class="nav_item">
-  <div class="icon">
-    <mat-icon
-      class="material-icons-outlined"
-      aria-hidden="false"
-      aria-label="Example home icon"
-      fontIcon="home"
-    ></mat-icon>
-  </div>
-  Home
-</div>
-<div (click)="goTo(2)" class="nav_item">
-  <div class="icon">
-    <mat-icon
-      class="material-icons-outlined"
-      aria-hidden="false"
-      aria-label="Example home icon"
-      fontIcon="translate"
-    ></mat-icon>
-  </div>
-  Words
-</div>
-<div (click)="goTo(3)" class="nav_item">
-  <div class="icon">
-    <mat-icon
-      class="material-icons-outlined"
-      aria-hidden="false"
-      aria-label="Example home icon"
-      fontIcon="settings"
-    ></mat-icon>
-  </div>
-  Settings
-</div>
+<a class="logo" routerLink="/app" aria-label="Langfella, library"><app-logo-basic></app-logo-basic></a>
+
+<nav>
+  @for (link of links; track link.path) {
+    <a class="link" [routerLink]="link.path" [attr.aria-current]="link === current ? 'page' : null">
+      @if (link === current) {
+        <i class="nav_stroke"></i>
+      }
+      <span [style.view-transition-name]="'nav-' + link.name">{{ link.name }}</span>
+    </a>
+  }
+</nav>
+
+<button type="button" class="log_out" (click)="logout()">Log out</button>

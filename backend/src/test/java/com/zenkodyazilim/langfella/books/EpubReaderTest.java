@@ -176,6 +176,21 @@ public class EpubReaderTest {
         assertEquals("One", book.chapters().getFirst().title());
     }
 
+    @Test
+    public void testNestedTablesOfContentsAreReadQuickly() throws IOException {
+        var links = "<a href=\"b.xhtml#" + "x".repeat(20) + "\">Two</a>";
+        var nested = new TestEpub()
+                .page("a.xhtml", "<p>Text</p>")
+                .nav("<li><a href=\"a.xhtml\">One</a></li>"
+                        + "<nav epub:type=\"toc\"><a href=\"a.xhtml\">".repeat(90)
+                        + links.repeat(40_000)
+                        + "</a></nav>".repeat(90))
+                .build();
+
+        var book = assertTimeoutPreemptively(Duration.ofSeconds(5), () -> read(nested));
+        assertEquals("One", book.chapters().getFirst().title());
+    }
+
     private void assertRefused(String message, byte[] file) {
         assertEquals(message, assertThrows(UnreadableBookException.class, () -> read(file)).getMessage());
     }

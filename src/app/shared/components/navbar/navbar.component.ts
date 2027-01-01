@@ -1,22 +1,33 @@
 import { Component } from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
+import { AuthService } from '../../services/auth.service';
+import { LogoBasicComponent } from '../logo-basic/logo-basic.component';
+
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [MatIconModule],
+  imports: [LogoBasicComponent, RouterLink],
   templateUrl: './navbar.component.html',
   styleUrl: './navbar.component.scss',
 })
 export class NavbarComponent {
-  constructor(private router: Router) {}
+  readonly links = [
+    { name: 'Library', path: '/app' },
+    { name: 'Words', path: '/app/word' },
+  ];
 
-  goTo(screen: number) {
-    if (screen === 1) {
-      this.router.navigate(['app']);
-    } else if (screen === 2) {
-      this.router.navigate(['app/word']);
-      console.log();
-    }
+  constructor(private router: Router, private authService: AuthService) {}
+
+  /** Books belong to the library, so it stays marked while one is open. */
+  get current() {
+    return this.links[this.router.url.startsWith('/app/word') ? 1 : 0];
+  }
+
+  logout() {
+    // The session on this device ends even if the request fails
+    this.authService.logout()
+      .pipe(finalize(() => this.router.navigate(['/lobby/login'])))
+      .subscribe({ error: () => {} });
   }
 }

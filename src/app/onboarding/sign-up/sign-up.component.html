@@ -1,53 +1,18 @@
-  <h5>
-    Sign Up
-  </h5>
-  <form class="example-form">
-    <mat-form-field class="example-full-width">
-        <mat-label>Username</mat-label>
-        <input [(ngModel)]= "username" type="text" matInput [formControl]="unameFormControl" [errorStateMatcher]="matcher"
-               placeholder="Ex. pat@example.com">
-        <mat-hint></mat-hint>
-        @if (unameFormControl.hasError('required')) {
-          <mat-error>Username is <strong>required</strong></mat-error>
-        }
-        @if (unameFormControl.hasError('minlength')) {
-            <mat-error>At least <strong>4</strong> character long</mat-error>
-          }
-      </mat-form-field>
-    <mat-form-field class="example-full-width">
-        <mat-label>Email</mat-label>
-        <input [(ngModel)]= "email" type="email" matInput [formControl]="emailFormControl" [errorStateMatcher]="matcher"
-               placeholder="Ex. pat@example.com">
-        <mat-hint></mat-hint>
-        @if (emailFormControl.hasError('email') && !emailFormControl.hasError('required')) {
-          <mat-error>Please enter a valid email address</mat-error>
-        }
-        @if (emailFormControl.hasError('required')) {
-          <mat-error>Email is <strong>required</strong></mat-error>
-        }
-      </mat-form-field>
-      <mat-form-field class="example-full-width">
-        <mat-label>password</mat-label>
-        <input [(ngModel)]= "password" type="password" matInput [formControl]="passFormControl" [errorStateMatcher]="matcher"
-               placeholder="Ex. pat@example.com">
-        <mat-hint></mat-hint>
-        @if (passFormControl.hasError('required')) {
-          <mat-error>Password is <strong>required</strong></mat-error>
-        }
-        @if (passFormControl.hasError('minlength') || passFormControl.hasError('maxlength')) {
-          <mat-error>Between <strong>8</strong> and <strong>72</strong> characters</mat-error>
-        }
-      </mat-form-field>
-      @if (error) {
-        <p class="text-danger" role="alert">{{error}}</p>
-      }
-      <button mat-raised-button class="ea_button bg_tertiary c_white" color="primary" (click)="submit()">Submit</button>
-  </form>
-  <div class="d-flex my-4">
-      <span>Already have a user?</span>
-      <a [routerLink]="['/lobby/login']" routerLinkActive="router-link-active"  class="ms-auto">Login</a>
-  </div>
+<h1>Create your account</h1>
 
-@if(loading){
-  <app-loading></app-loading>
-}
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <app-field label="Name" autocomplete="username" hint="At least 4 characters" error="Your name needs at least 4 characters."
+             [control]="form.controls.userName" [submitted]="submitted"></app-field>
+  <app-field label="Email" type="email" autocomplete="email" error="Enter your email address, like name@example.com."
+             [control]="form.controls.email" [submitted]="submitted"></app-field>
+  <app-field label="Password" type="password" autocomplete="new-password" hint="At least 8 characters"
+             error="Your password needs 8 to 72 characters."
+             [control]="form.controls.password" [submitted]="submitted"></app-field>
+
+  @if (error) {
+    <p class="error" role="alert">{{ error }}</p>
+  }
+  <button class="button" [disabled]="loading">{{ loading ? 'Creating your account…' : 'Create account' }}</button>
+</form>
+
+<p class="other">Already have an account? <a routerLink="/lobby/login">Log in</a></p>

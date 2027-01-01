@@ -1,4 +1,6 @@
+import { provideHttpClient } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { InAppComponent } from './in-app.component';
 
@@ -8,7 +10,8 @@ describe('InAppComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [InAppComponent]
+      imports: [InAppComponent],
+      providers: [provideRouter([]), provideHttpClient()],
     })
     .compileComponents();
     
