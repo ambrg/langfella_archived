@@ -1,81 +1,119 @@
-import { Component, EventEmitter, Input, MissingTranslationStrategy, Output, 	SimpleChanges} from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
-import { WordsService } from '../../shared/services/words.service';
-import { TranslationResult, UserWord } from '../../shared/models/word';
-import { errorMessage } from '../../shared/services/error-message';
+import { Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
+import { Subscription } from 'rxjs';
+import { TranslationResult } from '../../shared/models/word';
 import { APP_CONSTANTS } from '../../shared/constants/app.constants';
+import { errorMessage } from '../../shared/services/error-message';
+import { TranslationService } from '../../shared/services/translations.service';
+import { WordsService } from '../../shared/services/words.service';
 
+const WIDTH = 320;
+const MARGIN = 16;
+/** Room for the card with a few translations */
+const HEIGHT = 300;
+
+/** Shows the translation of a text next to it. Narrow screens show it at the bottom instead. */
 @Component({
   selector: 'app-translate-dialog',
   standalone: true,
-  imports: [MatIconModule],
   templateUrl: './translate-dialog.component.html',
-  styleUrl: './translate-dialog.component.scss'
+  styleUrl: './translate-dialog.component.scss',
 })
-export class TranslateDialogComponent {
+export class TranslateDialogComponent implements OnInit, OnDestroy {
+  @Input() text = '';
+  @Input() sourceLanguage?: string;
+  /** Where the text is on the screen */
+  @Input() anchor?: DOMRect;
+  @Output() closingEvent = new EventEmitter<void>();
 
-  @Output() closingEvent = new EventEmitter<boolean>();
-  @Input() userWord: UserWord = {}
-  @Input() translateText: string = "";
+  @ViewChild('card', { static: true }) card!: ElementRef<HTMLElement>;
+
   /** null until the translation arrives, empty when there is none */
-  @Input() translatedText: TranslationResult[] | null = null;
-
-  constructor(
-    private wordService: WordsService
-    ){}
-
-  error: any;
+  translations: string[] | null = null;
+  translationError = '';
   saveState: 'idle' | 'saving' | 'saved' = 'idle';
-  translatedList: any[] = [];
+  saveError = '';
+  position: Record<string, string> = {};
+  above = false;
+
   private readonly translationConfig = APP_CONSTANTS.translation;
+  private request?: Subscription;
 
-	ngOnChanges(changes: SimpleChanges) {
-    this.translatedList = [];
-    this.saveState = 'idle';
-    if (changes.translatedText?.currentValue) {
-        this.translatedList = [...new Set(changes.translatedText.currentValue.map((t: TranslationResult) => t.translation))];
-    }
-	}
+  constructor(private translationService: TranslationService, private wordsService: WordsService) {}
 
-  speakText(): void {
-    if ('speechSynthesis' in window) {
-      // SpeechSynthesisUtterance nesnesi oluşturuluyor
-      const utterance = new SpeechSynthesisUtterance(this.translateText);
-      // Opsiyonel: Seslendirmede kullanılacak dil ve sesi ayarlayabilirsiniz
-      utterance.lang = this.translationConfig.defaultSpeechLanguage;
-      // Metni seslendir
-      window.speechSynthesis.speak(utterance);
-    } else {
-      alert('Sorry, your browser does not support text to voice conversion.');
-    }
+  ngOnInit() {
+    this.place();
+    this.translate();
+    this.card.nativeElement.focus({ preventScroll: true });
   }
 
-  addWord(){
-    // Nothing to save until the translation has arrived
-    if (!this.translatedList.length || this.saveState !== 'idle') {
+  ngOnDestroy() {
+    this.request?.unsubscribe();
+  }
+
+  @HostListener('document:keydown.escape')
+  close() {
+    this.closingEvent.emit();
+  }
+
+  private place() {
+    if (!this.anchor) {
+      return;
+    }
+    const { left, top, bottom, width } = this.anchor;
+    const center = left + width / 2;
+    const x = Math.max(MARGIN, Math.min(center - WIDTH / 2, window.innerWidth - WIDTH - MARGIN));
+    this.above = window.innerHeight - bottom < HEIGHT && top > window.innerHeight - bottom;
+    this.position = {
+      left: `${x}px`,
+      top: this.above ? 'auto' : `${bottom + 12}px`,
+      bottom: this.above ? `${window.innerHeight - top + 12}px` : 'auto',
+      // The card grows out of the word
+      'transform-origin': `${center - x}px ${this.above ? 'bottom' : 'top'}`,
+    };
+  }
+
+  translate() {
+    this.translationError = '';
+    this.request = this.translationService
+      .getTranslation(this.text, this.sourceLanguage ?? '', this.translationConfig.targetLanguageCode)
+      .subscribe({
+        next: (results: TranslationResult[]) => {
+          this.translations = [...new Set(results.map((result) => result.translation))];
+        },
+        error: (err) => {
+          this.translationError = errorMessage(err);
+        },
+      });
+  }
+
+  speakText() {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(this.text);
+    utterance.lang = this.translationConfig.defaultSpeechLanguage;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  save() {
+    if (!this.translations?.length || this.saveState !== 'idle') {
       return;
     }
     this.saveState = 'saving';
+    this.saveError = '';
 
-    this.userWord.translations = this.translatedList
-    this.wordService.postWord(this.userWord).subscribe({
+    this.wordsService.postWord({
+      text: this.text,
+      sourceLanguageCode: this.sourceLanguage,
+      targetLanguageCode: this.translationConfig.targetLanguageCode,
+      translations: this.translations,
+      exampleSentence: this.text,
+    }).subscribe({
       next: () => {
         this.saveState = 'saved';
       },
       error: (err) => {
-        //TO DO: SWITCH CASE ALL ERRORS
         this.saveState = 'idle';
-        this.error = errorMessage(err);
-        alert(this.error);
-      }
+        this.saveError = errorMessage(err);
+      },
     });
   }
-
-
-  close() {
-		this.closingEvent.emit(true);
-    this.translateText = "";
-    this.translatedText = null;
-    this.translatedList = [];
-	}
 }

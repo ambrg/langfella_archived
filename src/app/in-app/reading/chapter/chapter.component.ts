@@ -1,342 +1,277 @@
-import { ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, Output, QueryList, ViewChildren } from '@angular/core';
-import { LogoBasicComponent } from '../../../shared/components/logo-basic/logo-basic.component';
-import { TranslateDialogComponent } from '../../translate-dialog/translate-dialog.component';
-import { CommonModule } from '@angular/common';
-import { TranslationService } from '../../../shared/services/translations.service';
-import { MatIconModule } from '@angular/material/icon';
-import { UserWord } from '../../../shared/models/word';
-import { errorMessage } from '../../../shared/services/error-message';
+import {
+  AfterViewInit, ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, Input, NgZone, OnDestroy, Output,
+  QueryList, ViewChild, ViewChildren,
+} from '@angular/core';
+import { Chapter } from '../../../shared/models/articles';
 import { APP_CONSTANTS } from '../../../shared/constants/app.constants';
-import { Subscription } from 'rxjs';
+import { readingTime } from '../../../shared/reading-time';
+import { TranslateDialogComponent } from '../../translate-dialog/translate-dialog.component';
+import { highlight, wordAtPoint, wordsInSelection } from './word-picker';
+
+interface Pick {
+  text: string;
+  /** Where the text is on the screen */
+  anchor: DOMRect;
+  /** The marker strokes behind the text, one for each line */
+  strokes: { left: number; top: number; width: number; height: number }[];
+}
+
+// As long as the closing animation of the translation card
+const CLOSING_MS = 160;
+const NOTICE_MS = 3500;
+const NARROW_SCREEN = '(max-width: 640px)';
+
 @Component({
   selector: 'app-chapter',
   standalone: true,
-  imports: [LogoBasicComponent, TranslateDialogComponent, CommonModule, MatIconModule],
+  imports: [TranslateDialogComponent],
   templateUrl: './chapter.component.html',
   styleUrl: './chapter.component.scss',
 })
-export class ChapterComponent {
-  @Input() chapterData: any;
-  @Input() sourceLanguage: any;
-  @Output() closingEvent = new EventEmitter<boolean>();
+export class ChapterComponent implements AfterViewInit, OnDestroy {
+  @Input() chapterData: Chapter = {};
+  @Input() bookTitle?: string;
+  @Input() sourceLanguage?: string;
+  @Input() nextTitle?: string;
+  @Output() closingEvent = new EventEmitter<void>();
+  @Output() nextEvent = new EventEmitter<void>();
 
-  @ViewChildren('sectionRef') sections: QueryList<ElementRef> | undefined;
+  @ViewChild('reader') reader!: ElementRef<HTMLElement>;
+  @ViewChild('page') page!: ElementRef<HTMLElement>;
+  @ViewChild('title') title!: ElementRef<HTMLElement>;
+  @ViewChildren('sectionRef') sections!: QueryList<ElementRef<HTMLElement>>;
+
+  /** Holds one pick at most. As a list, because @for then creates a new card for every pick. */
+  picks: Pick[] = [];
+  closing = false;
+  notice = '';
+  /** Touch screens have their own way to select text, so a button translates the selection */
+  touchSelection = false;
+
+  playingAudio = false;
   currentSectionIndex: number | null = null;
 
-  translation: any = null;
-  translated: any = null;
-  userWord: UserWord = {};
-  clickActive: boolean = false;
-  OS: any = null
-  error: any;
-
-  translationDialog: boolean = false;
-  playingAudio: boolean = false;
-  private utterance?: SpeechSynthesisUtterance;
-  private nextSentenceTimer?: ReturnType<typeof setTimeout>;
-
-  androidTranslation: any = null;
-  maxCharAndroid: boolean = false;
-  showAndroidTranslation: boolean = false;
   private readonly translationConfig = APP_CONSTANTS.translation;
-  private translationRequest?: Subscription;
+  private closingTimer?: ReturnType<typeof setTimeout>;
+  private noticeTimer?: ReturnType<typeof setTimeout>;
+  private nextSentenceTimer?: ReturnType<typeof setTimeout>;
+  private utterance?: SpeechSynthesisUtterance;
+  private lastScroll = 0;
+  private scrollAtPick = 0;
 
-  constructor(
-    private cdRef: ChangeDetectorRef,
-    private translationService: TranslationService
-  ) {}
+  constructor(private cdRef: ChangeDetectorRef, private zone: NgZone) {}
 
-  close() {
-    this.closingEvent.emit(true);
-    this.cancelSpeech();
+  get readingTime(): string {
+    return this.chapterData.wordCount ? readingTime(this.chapterData.wordCount) : '';
   }
 
-  ngOnInit() {
-    this.getOS();
-    if(this.OS == 'Android'){
-      document.addEventListener('selectionchange', this.handleSelectionChange);
-    }
-    for(let section of this.chapterData.contents){
-        section.content = section.content.replace(/\n/g,' ')
-    }
-  }
-
-  ngOnDestroy() {
-    // Event listener'ı temizle
-    document.removeEventListener('selectionchange', this.handleSelectionChange);
-    this.translationRequest?.unsubscribe();
-
-    this.translation = null;
-    this.translated = null;
-    this.userWord = {};
-    this.clickActive = false;
-
-    this.androidTranslation = null;
-    this.maxCharAndroid = false;
-    this.showAndroidTranslation = false;
-
-    this.cancelSpeech();
-  }
-
-
-  test(){
-
-  }
-
-
-  getClickedWord(event: MouseEvent | TouchEvent): void {
-    let s = window.getSelection();
-
-     if (s && s.anchorNode && s.toString().length > 0) {
-      if(s && s.anchorNode && s.toString().length > this.translationConfig.maxSelectionLength) {
-        alert(this.translationConfig.maxLengthErrorMessage)
-      }else{
-        if (event instanceof TouchEvent && event.changedTouches.length > 0) {
-          // alert("touch");
-          this.translation = s.toString().replace(/["“”]/g, '');
-          this.requestTranslation(this.translation);
-          setTimeout(() => {
-            if (window.getSelection) {
-              window.getSelection()?.removeAllRanges();
-            }
-          }, 100);
-       }else{
-        // alert("click");
-        this.clickActive = true;
-        let range = s.getRangeAt(0);
-        let node: any = s.anchorNode;
-        let startOffset = range.startOffset;
-        let endOffset = range.endOffset;
-        let startNode: any = node;
-        let endNode: any = node;
-
-        // A double click on Windows also selects the space after the word.
-        // Without this the next word would be added below.
-        if (range.startContainer === range.endContainer) {
-          while (endOffset > startOffset && node.textContent[endOffset - 1] === ' ') {
-            endOffset -= 1;
-          }
-        }
-
-       //  Find start node and offset
-        while (startOffset > 0 && startNode.textContent[startOffset - 1] != ' ') {
-          startOffset -= 1;
-        }
-        if (startOffset == 0) {
-          startNode = startNode.previousSibling;
-          while (startNode && startNode.nodeType != Node.TEXT_NODE) {
-            startNode = startNode.lastChild;
-          }
-          if (!startNode) {
-            startNode = node;
-          } else {
-            startOffset = startNode.textContent.length;
-          }
-        }
-
-       //  Find end node and offset
-        while (
-          endOffset < node.textContent.length &&
-          node.textContent[endOffset] != ' '
-        ) {
-          endOffset += 1;
-        }
-        if (endOffset == node.textContent.length) {
-          endNode = endNode.nextSibling;
-          while (endNode && endNode.nodeType != Node.TEXT_NODE) {
-            endNode = endNode.firstChild;
-          }
-          if (!endNode) {
-            endNode = node;
-          } else {
-            endOffset = 0;
-          }
-        }
-
-        //  Create new range and select it
-          let newRange = document.createRange();
-          newRange.setStart(startNode, startOffset);
-          newRange.setEnd(endNode, endOffset);
-          s.removeAllRanges();
-          s.addRange(newRange);
-          let str = newRange
-          .toString()
-          .trim()
-          .replace(/[.,;"]/g, '');
-          this.translation = str.replace(/["“”]/g, '');
-          this.requestTranslation(this.translation);
-          window.getSelection()?.removeAllRanges();
-       }
-      }
-
-     } else {
-      // Hiçbir metin seçilmemişse, MouseEvent kullanarak tıklanan kelimeyi bulma mantığı burada olur
-      // Bu örnek, tıklanan kelimeyi doğrudan bulma işlevselliğini basitleştirir
-      const target = event.target as HTMLElement;
-      if (target && target.textContent) {
-
-      }
-    }
-  }
-
-  handleSelectionChange = () => {
-    const selection = window.getSelection();
-    if (selection && selection.toString().length > 0) {
-      if( selection.toString().length > this.translationConfig.maxSelectionLength) {
-        this.maxCharAndroid = true;
-        this.translation = this.translationConfig.maxLengthInlineMessage;
-      }else{
-        const selectedText = selection.toString().replace(/["“”]/g, '');
-        this.translation = selectedText;
-        this.maxCharAndroid = false;
-      }
-    }else{
-      this.translation = null;
-      this.maxCharAndroid = false;
-    }
-  }
-
-  private requestTranslation(text: string) {
-    // Drop the previous request, so a late response can't end up under another word.
-    this.translationRequest?.unsubscribe();
-    this.translated = null;
-    this.userWord = {};
-
-    // Use `text` in the response, because `this.translation` may have changed by then:
-    // on Android it's reset as soon as the selection is cleared.
-    this.translationRequest = this.translationService.getTranslation(text, this.sourceLanguage, this.translationConfig.targetLanguageCode).subscribe({
-      next: (response) => {
-        this.translated = response;
-        this.userWord = {
-          text,
-          sourceLanguageCode: this.sourceLanguage,
-          targetLanguageCode: this.translationConfig.targetLanguageCode,
-          translations: this.translated,
-          exampleSentence: text,
-        }
-      },
-      error: (err) => {
-        //TO DO: SWITCH CASE ALL ERRORS
-        this.error = errorMessage(err);
-        alert(this.error);
-      }
+  ngAfterViewInit() {
+    this.reader.nativeElement.focus({ preventScroll: true });
+    // Scrolling only changes styles, so Angular doesn't need to check the page each time
+    this.zone.runOutsideAngular(() => {
+      this.reader.nativeElement.addEventListener('scroll', () => this.onScroll(), { passive: true });
     });
   }
 
-  translateForAndroid(){
-    this.androidTranslation = this.translation;
-    this.requestTranslation(this.androidTranslation);
-    this.showAndroidTranslation = true;
-    setTimeout(() => {
-      if (window.getSelection) {
-        window.getSelection()?.removeAllRanges();
+  ngOnDestroy() {
+    clearTimeout(this.closingTimer);
+    clearTimeout(this.noticeTimer);
+    highlight('picked', null);
+    this.cancelSpeech();
+  }
+
+  close() {
+    this.closingEvent.emit();
+  }
+
+  // Picking words
+
+  onClick(event: MouseEvent) {
+    if ((event.target as Element).closest('button')) {
+      return;
+    }
+
+    const selection = window.getSelection();
+    // The first click of a double click has picked the word already
+    if (event.detail > 1) {
+      selection?.removeAllRanges();
+      return;
+    }
+    if (selection && !selection.isCollapsed) {
+      if (!this.touchSelection) {
+        this.pickSelection();
       }
-    }, 100);
+      return;
+    }
 
-  }
-
-
-  getOS() {
-    const newVariable: any = window.navigator;
-    const userAgent = newVariable.userAgent,
-        platform = newVariable?.userAgentData?.platform || newVariable.platform,
-        macosPlatforms = ['macOS', 'Macintosh', 'MacIntel', 'MacPPC', 'Mac68K'],
-        windowsPlatforms = ['Win32', 'Win64', 'Windows', 'WinCE'],
-        iosPlatforms = ['iPhone', 'iPod'],
-        ipadOsPlatforms = ['iPad'];
-
-    if (macosPlatforms.indexOf(platform) !== -1) {
-      this.OS = 'MacOS';
-    } else if (iosPlatforms.indexOf(platform) !== -1) {
-      this.OS = 'iOS';
-    } else if (ipadOsPlatforms.indexOf(platform) !== -1) {
-      this.OS = 'ipadOS';
-    } else if (windowsPlatforms.indexOf(platform) !== -1) {
-      this.OS = 'Windows';
-    } else if (/Android/.test(userAgent)) {
-      this.OS = 'Android';
-    } else if (/Linux/.test(platform)) {
-      this.OS = 'Linux';
+    const word = wordAtPoint(event.clientX, event.clientY);
+    if (word && this.page.nativeElement.contains(word.startContainer)) {
+      this.pick(word);
+    } else {
+      this.closeTranslation();
     }
   }
 
-
-  closeTranslate() {
-    if (window.getSelection) {
-      window.getSelection()?.removeAllRanges();
-    }
-    this.translationRequest?.unsubscribe();
-    this.translation = null;
-    this.translated = null;
-    this.userWord = {};
-    this.androidTranslation = null;
-    this.showAndroidTranslation = false;
+  @HostListener('document:selectionchange')
+  onSelectionChange() {
+    const selection = window.getSelection();
+    this.touchSelection = window.matchMedia('(pointer: coarse)').matches
+      && !!selection && !selection.isCollapsed
+      && this.page.nativeElement.contains(selection.anchorNode);
   }
 
-  stopSpeakText(){
+  pickSelection() {
+    const selection = window.getSelection();
+    const range = selection?.rangeCount ? wordsInSelection(selection.getRangeAt(0)) : null;
+    selection?.removeAllRanges();
+    if (range && this.page.nativeElement.contains(range.commonAncestorContainer)) {
+      this.pick(range);
+    } else {
+      this.closeTranslation();
+    }
+  }
+
+  private pick(range: Range) {
+    const text = range.toString().replace(/["“”]/g, '').replace(/\s+/g, ' ').trim();
+    if (text.length > this.translationConfig.maxSelectionLength) {
+      this.closeTranslation();
+      this.showNotice(this.translationConfig.maxLengthErrorMessage);
+      return;
+    }
+
+    this.stopSpeakText();
+    clearTimeout(this.closingTimer);
+    this.closing = false;
+    this.notice = '';
+
+    const page = this.page.nativeElement.getBoundingClientRect();
+    const strokes = Array.from(range.getClientRects(), (rect) => ({
+      left: rect.left - page.left, top: rect.top - page.top, width: rect.width, height: rect.height,
+    }));
+    this.picks = [{ text, anchor: range.getBoundingClientRect(), strokes }];
+    highlight('picked', range);
+    this.scrollAtPick = this.reader.nativeElement.scrollTop;
+    this.keepAboveSheet(range);
+  }
+
+  /** On narrow screens the card covers the bottom of the page. */
+  private keepAboveSheet(range: Range) {
+    const { bottom } = range.getBoundingClientRect();
+    const visible = window.innerHeight * 0.45;
+    if (window.matchMedia(NARROW_SCREEN).matches && bottom > visible) {
+      this.reader.nativeElement.scrollBy({ top: bottom - visible, behavior: 'smooth' });
+    }
+  }
+
+  closeTranslation() {
+    if (!this.picks.length || this.closing) {
+      return;
+    }
+    this.closing = true;
+    highlight('picked', null);
+    this.reader.nativeElement.focus({ preventScroll: true });
+    this.closingTimer = setTimeout(() => {
+      this.picks = [];
+      this.closing = false;
+    }, CLOSING_MS);
+  }
+
+  private showNotice(text: string) {
+    clearTimeout(this.noticeTimer);
+    this.notice = text;
+    this.noticeTimer = setTimeout(() => (this.notice = ''), NOTICE_MS);
+  }
+
+  private onScroll() {
+    const reader = this.reader.nativeElement;
+    const { scrollTop, scrollHeight, clientHeight } = reader;
+    const length = scrollHeight - clientHeight;
+    reader.style.setProperty('--progress', String(length > 0 ? Math.min(1, scrollTop / length) : 0));
+
+    // The bar gets out of the way while reading and comes back when scrolling up
+    if (Math.abs(scrollTop - this.lastScroll) > 6) {
+      reader.classList.toggle('bar-hidden', scrollTop > this.lastScroll && scrollTop > 120);
+      this.lastScroll = scrollTop;
+    }
+    reader.classList.toggle('title-passed', this.title.nativeElement.getBoundingClientRect().bottom < 56);
+
+    // The card stays where the word was, so it is wrong as soon as the page moves
+    if (this.picks.length && !this.closing && Math.abs(scrollTop - this.scrollAtPick) > 24
+        && !window.matchMedia(NARROW_SCREEN).matches) {
+      this.zone.run(() => this.closeTranslation());
+    }
+  }
+
+  // Listening
+
+  stopSpeakText() {
     this.cancelSpeech();
     this.playingAudio = false;
+    this.currentSectionIndex = null;
   }
 
   private cancelSpeech() {
+    highlight('spoken', null);
     // Between two sentences nothing is being spoken, but the next one is already scheduled
     clearTimeout(this.nextSentenceTimer);
     if (this.utterance) {
       this.utterance.onend = null;
+      this.utterance.onerror = null;
     }
     window.speechSynthesis.cancel();
   }
 
-  speakText(): void {
-    const speakSection = (index = 0) => {
-      if (index >= this.chapterData.contents.length) {
-        this.currentSectionIndex = null;
-        this.playingAudio = false
-        this.cdRef.detectChanges(); // speech events don't trigger change detection
-        return;
-      }
-      this.playingAudio = true
-      this.currentSectionIndex = index;
-      this.scrollToCurrentSection();
-      this.cdRef.detectChanges(); // Değişiklik algılama döngüsünü manuel olarak tetikleyin
-
-      const section = this.chapterData.contents[index];
-      const sentences = section.content.split(/(?<=[.?!;])\s/);
-      let sentenceIndex = 0;
-
-      const speakSentence = () => {
-        if (sentenceIndex >= sentences.length) {
-          speakSection(index + 1);
-          return;
-        }
-
-        const sentence = sentences[sentenceIndex];
-        const utterance = new SpeechSynthesisUtterance(sentence);
-        this.utterance = utterance;
-        utterance.lang = this.translationConfig.defaultSpeechLanguage;
-        utterance.rate = .8;
-        utterance.lang = this.translationConfig.defaultSpeechLanguage;
-
-        utterance.onend = () => {
-          this.nextSentenceTimer = setTimeout(() => {
-            sentenceIndex++;
-            speakSentence();
-          }, 500);
-        };
-
-        window.speechSynthesis.speak(utterance);
-      };
-
-      speakSentence();
-    };
-
-    speakSection();
+  /** Reads the chapter aloud, from the first paragraph on the screen. */
+  speakText() {
+    this.closeTranslation();
+    const top = this.reader.nativeElement.getBoundingClientRect().top + 56;
+    const visible = this.sections.toArray()
+      .findIndex((section) => section.nativeElement.getBoundingClientRect().bottom > top);
+    this.speakSection(Math.max(0, visible));
   }
 
-  scrollToCurrentSection(): void {
-    if (this.currentSectionIndex !== null) {
-      const sectionElement = this.sections?.toArray()[this.currentSectionIndex].nativeElement;
-      sectionElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  private speakSection(index: number) {
+    const contents = this.chapterData.contents ?? [];
+    if (index >= contents.length) {
+      this.stopSpeakText();
+      this.cdRef.detectChanges(); // speech events don't trigger change detection
+      return;
     }
+
+    this.playingAudio = true;
+    this.currentSectionIndex = index;
+    this.cdRef.detectChanges();
+    const section = this.sections.get(index)!.nativeElement;
+    section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    const text = contents[index].content ?? '';
+    const sentences = text.split(/(?<=[.?!;])\s/);
+    const speakSentence = (sentenceIndex: number, offset: number) => {
+      if (sentenceIndex >= sentences.length) {
+        this.speakSection(index + 1);
+        return;
+      }
+
+      const sentence = sentences[sentenceIndex];
+      const range = document.createRange();
+      range.setStart(section.firstChild!, offset);
+      range.setEnd(section.firstChild!, offset + sentence.length);
+      highlight('spoken', range);
+
+      const utterance = new SpeechSynthesisUtterance(sentence);
+      this.utterance = utterance;
+      utterance.lang = this.translationConfig.defaultSpeechLanguage;
+      utterance.rate = 0.8;
+      utterance.onend = () => {
+        this.nextSentenceTimer = setTimeout(() => speakSentence(sentenceIndex + 1, offset + sentence.length + 1), 500);
+      };
+      utterance.onerror = () => {
+        this.stopSpeakText();
+        this.showNotice("This browser couldn't read the text aloud.");
+        this.cdRef.detectChanges();
+      };
+      window.speechSynthesis.speak(utterance);
+    };
+    speakSentence(0, 0);
   }
 }

@@ -44,6 +44,12 @@ public class EpubReader {
      */
     private static final int MAX_UNPACKED_BYTES = 30 * 1024 * 1024;
 
+    /**
+     * For the files that describe the book. They are searched several times, so they have to be small and flat.
+     */
+    private static final int MAX_DESCRIPTION_BYTES = 2 * 1024 * 1024;
+    private static final int MAX_DEPTH = 200;
+
     private static final int MAX_TITLE_LENGTH = 255;
 
     private static final Set<String> SKIPPED = Set.of("head", "script", "style", "nav", "svg", "math");
@@ -102,7 +108,7 @@ public class EpubReader {
 
             var pages = new ArrayList<Page>();
             for (var path : paths) {
-                var document = optional(path);
+                var document = parse(path, remainingBytes);
                 if (document != null) {
                     pages.add(new Page(path, document));
                 }
@@ -132,8 +138,8 @@ public class EpubReader {
 
         private void refuseProtectedBook() throws IOException {
             var encryption = optional("META-INF/encryption.xml");
-            if (encryption != null && all(encryption, "encrypteddata").stream()
-                    .flatMap(data -> all(data, "encryptionmethod").stream().limit(1))
+            if (encryption != null && all(encryption, "encryptionmethod").stream()
+                    .filter(method -> hasName(method.parent(), "encrypteddata"))
                     .anyMatch(method -> !FONT_ENCRYPTION.contains(method.attr("Algorithm")))) {
                 throw new UnreadableBookException("This book is copy-protected (DRM) and can't be opened");
             }
@@ -155,7 +161,7 @@ public class EpubReader {
                         for (var nav : all(document, "nav")) {
                             if (nav.attr("epub:type").equals("toc")) {
                                 all(nav, "a").forEach(a ->
-                                        titles.putIfAbsent(resolve(path, a.attr("href")), clean(a.text())));
+                                        titles.putIfAbsent(resolve(path, a.attr("href")), title(a)));
                             }
                         }
                     }
@@ -175,10 +181,11 @@ public class EpubReader {
                 var document = optional(path);
                 if (document != null) {
                     for (var point : all(document, "navpoint")) {
-                        var label = all(point, "text").stream().findFirst();
-                        var target = all(point, "content").stream().findFirst();
-                        if (label.isPresent() && target.isPresent()) {
-                            titles.putIfAbsent(resolve(path, target.get().attr("src")), clean(label.get().text()));
+                        // Only the direct children, because entries can contain other entries
+                        var label = child(point, "navlabel");
+                        var target = child(point, "content");
+                        if (label != null && target != null) {
+                            titles.putIfAbsent(resolve(path, target.attr("src")), title(label));
                         }
                     }
                 }
@@ -195,18 +202,22 @@ public class EpubReader {
         }
 
         private Document optional(String path) throws IOException {
+            return parse(path, Math.min(remainingBytes, MAX_DESCRIPTION_BYTES));
+        }
+
+        private Document parse(String path, int maxBytes) throws IOException {
             var entry = zip.getEntry(path);
             if (entry == null || entry.isDirectory()) {
                 return null;
             }
             try (var stream = zip.getInputStream(entry)) {
-                var bytes = stream.readNBytes(remainingBytes + 1);
-                if (bytes.length > remainingBytes) {
+                var bytes = stream.readNBytes(maxBytes + 1);
+                if (bytes.length > maxBytes) {
                     throw new UnreadableBookException("This book is too long");
                 }
                 remainingBytes -= bytes.length;
                 // jsoup doesn't load external entities, so a book can't make the server read other files
-                return Jsoup.parse(new ByteArrayInputStream(bytes), null, "", Parser.xmlParser());
+                return Jsoup.parse(new ByteArrayInputStream(bytes), null, "", Parser.xmlParser().setMaxDepth(MAX_DEPTH));
             }
         }
     }
@@ -314,7 +325,7 @@ public class EpubReader {
                     continue;
                 }
                 if (sections.stream().noneMatch(s -> s.tag() == ContentTag.P)) {
-                    part = title;
+                    part = title == null ? null : limit(title);
                     continue;
                 }
                 // "II." says nothing without the name of the part it belongs to
@@ -338,8 +349,20 @@ public class EpubReader {
      */
     private static List<Element> all(Element parent, String name) {
         return parent.getAllElements().stream()
-                .filter(e -> e.normalName().equals(name) || e.normalName().endsWith(":" + name))
+                .filter(e -> hasName(e, name))
                 .toList();
+    }
+
+    private static Element child(Element parent, String name) {
+        return parent.children().stream().filter(e -> hasName(e, name)).findFirst().orElse(null);
+    }
+
+    private static boolean hasName(Element element, String name) {
+        return element != null && (element.normalName().equals(name) || element.normalName().endsWith(":" + name));
+    }
+
+    private static String title(Element element) {
+        return limit(clean(element.text()));
     }
 
     private static String first(Document document, String name, String fallback) {

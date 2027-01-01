@@ -1,59 +1,46 @@
-<div class="translate_dialog">
-    <div class="td_head">
-        <span>
-            {{translateText}}
-        </span>
-        <mat-icon (click)="close()" class="material-icons-outlined ms-auto clickable" aria-hidden="false" fontIcon="close"></mat-icon>
-    </div>
-    <!-- <div class="td_content">
-        <span>
-            {{translateText}}
-        </span>
-        <mat-icon (click)="close()" class="material-icons-outlined ms-auto clickable" aria-hidden="false" fontIcon="close"></mat-icon>
-    </div> -->    
-    <ul class="td_results">
-        <span>Turkish translation(s)</span>
-        @if(translatedList.length){
-            @for(item of translatedList; track $index){
-                <li class="translate">
-                    <!-- <mat-icon (click)="addWord(item)" class="material-icons-outlined me-2 clickable" aria-hidden="false" fontIcon="add"></mat-icon>  -->
-                    {{item}}
-                </li>
-            }
-        }@else if(translatedText){
-            <li>No translation found</li>
-        }@else{
-            <li class="loading_grad">
-            </li>
-            <li class="loading_grad">
-            </li>
+<div #card class="lookup" role="dialog" [attr.aria-label]="'Translation of ' + text" tabindex="-1" [style]="position">
+  <div class="head">
+    <span class="word" [attr.lang]="sourceLanguage">{{ text }}</span>
+    <button type="button" class="round" aria-label="Listen" (click)="speakText()">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path class="solid" d="M4 9.8v4.4c0 .4.3.8.8.8h2.7l4 3.4c.5.5 1.3.1 1.3-.6V6.2c0-.7-.8-1-1.3-.6l-4 3.4H4.8c-.5 0-.8.4-.8.8Z" />
+        <path class="sound" d="M15.8 9.2a4 4 0 0 1 0 5.6" /><path class="sound" d="M18.3 6.8a7.4 7.4 0 0 1 0 10.4" />
+      </svg>
+    </button>
+    <button type="button" class="round" aria-label="Close" (click)="close()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg>
+    </button>
+  </div>
+
+  <div class="results" aria-live="polite">
+    @if (translationError) {
+      <p class="message">{{ translationError }}</p>
+      <button type="button" class="retry" (click)="translate()">Try again</button>
+    } @else if (translations?.length) {
+      <ul lang="tr">
+        @for (translation of translations; track translation) {
+          <li [style.animation-delay.ms]="$index * 45">{{ translation }}</li>
         }
-    </ul>
-    <div class="survey">
-        <span>Rate your familiarity for this translation</span>
-        <div class="votes">
-            <div>
-                unknown
-            </div>
-            <div>
-                familiar
-            </div>
-            <div>
-                known
-            </div>
-        </div>
-    </div>
-    <div class="actions">
-        <mat-icon class="material-icons-outlined clickable" (click)="speakText()" fontIcon="volume_down_black"></mat-icon>
-        <div (click)="addWord()" class="add_icon ms-auto">
-            @if(saveState === 'saved'){
-                <mat-icon class="material-icons-outlined me-1" fontIcon="check"></mat-icon>
-                Saved
-            }@else{
-                <mat-icon class="material-icons-outlined me-1 clickable" fontIcon="add"></mat-icon>
-                Add to Words
-            }
-        </div>
-        
-    </div>
+      </ul>
+    } @else if (translations) {
+      <p class="message">No translation found. Try a single word or a shorter phrase.</p>
+    } @else {
+      <span class="waiting" role="img" aria-label="Translating"></span>
+      <span class="waiting short"></span>
+    }
+  </div>
+
+  @if (translations?.length) {
+    <button type="button" class="save" [class.saved]="saveState === 'saved'" [disabled]="saveState !== 'idle'" (click)="save()">
+      @if (saveState === 'saved') {
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="check" d="m6 12.5 4 4 8-9" pathLength="1" /></svg>
+        <span role="status">Saved to Words</span>
+      } @else {
+        Save to Words
+      }
+    </button>
+  }
+  @if (saveError) {
+    <p class="message below" role="alert">{{ saveError }}</p>
+  }
 </div>

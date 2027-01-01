@@ -7,30 +7,30 @@ import { Content, DetailedArticle } from '../../shared/models/articles';
 import { ReadingComponent } from './reading.component';
 
 describe('ReadingComponent', () => {
-  const create = (article: Observable<DetailedArticle>) => {
+  let params: BehaviorSubject<Record<string, string>>;
+  let queryParams: BehaviorSubject<Record<string, string>>;
+
+  const create = (getArticle: (id: string) => Observable<DetailedArticle>) => {
+    params = new BehaviorSubject<Record<string, string>>({ articleId: '1' });
+    queryParams = new BehaviorSubject<Record<string, string>>({});
     TestBed.configureTestingModule({
       imports: [ReadingComponent],
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { params: of({ articleId: '1' }) } },
-        { provide: ArticleService, useValue: { getArticle: () => article } }
-      ]
+        { provide: ActivatedRoute, useValue: { params, queryParams } },
+        { provide: ArticleService, useValue: { getArticle } },
+      ],
     });
-
     const fixture = TestBed.createComponent(ReadingComponent);
     fixture.detectChanges();
     return fixture;
   };
 
   const previews = (contents: Content[]) => {
-    const fixture = create(of({ title: 'Book', chapters: [{ title: 'Chapter', contents }] }));
+    const fixture = create(() => of({ title: 'Book', chapters: [{ title: 'Chapter', contents }] }));
     const paragraphs: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.chapter p'));
     return paragraphs.map((paragraph) => paragraph.textContent?.trim());
   };
-
-  it('should create', () => {
-    expect(create(of({})).componentInstance).toBeTruthy();
-  });
 
   it('should preview the first two paragraphs once', () => {
     expect(previews([{ content: 'One.' }, { content: 'Two.' }, { content: 'Three.' }])).toEqual(['One. Two.']);
@@ -44,26 +44,43 @@ describe('ReadingComponent', () => {
     expect(previews([])).toEqual([]);
   });
 
-  it('should show an error instead of loading forever when the article cannot be loaded', () => {
-    const fixture = create(throwError(() => new Error('404')));
-
-    expect(fixture.nativeElement.querySelector('app-loading')).toBeNull();
-    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain("couldn't be loaded");
+  it('should show the authors and the reading time', () => {
+    const element: HTMLElement = create(() => of({
+      title: 'Book', wordCount: 1500, authors: [{ firstName: 'Oscar', lastName: 'Wilde' }, { firstName: '', lastName: 'Aesop' }],
+      chapters: [{ title: 'Chapter', wordCount: 1500 }],
+    })).nativeElement;
+    expect(element.querySelector('.author')!.textContent).toBe('Oscar Wilde, Aesop');
+    expect(element.querySelector('.chapter_time')!.textContent).toBe('10 min');
   });
 
-  it('should clear the error when another article is opened', () => {
-    const params = new BehaviorSubject({ articleId: '1' });
-    const getArticle = (id: string) => id === '1' ? throwError(() => new Error('404')) : of({ title: 'Book' });
-    TestBed.configureTestingModule({
-      imports: [ReadingComponent],
-      providers: [
-        provideRouter([]),
-        { provide: ActivatedRoute, useValue: { params } },
-        { provide: ArticleService, useValue: { getArticle } }
-      ]
-    });
-    const fixture = TestBed.createComponent(ReadingComponent);
+  it('should open the chapter in the address', () => {
+    const fixture = create(() => of({ title: 'Book', chapters: [{ title: 'One' }, { title: 'Two' }] }));
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('app-chapter')).toBeNull();
+
+    queryParams.next({ chapter: '1' });
     fixture.detectChanges();
+    expect(element.querySelector('app-chapter h1')!.textContent).toBe('One');
+    expect(element.querySelector('.next_title')!.textContent).toBe('Two');
+
+    queryParams.next({ chapter: '2' });
+    fixture.detectChanges();
+    expect(element.querySelector('app-chapter h1')!.textContent).toBe('Two');
+    expect(element.querySelector('.next_title')!.textContent).toBe('Back to Book');
+
+    queryParams.next({});
+    fixture.detectChanges();
+    expect(element.querySelector('app-chapter')).toBeNull();
+  });
+
+  it('should show an error instead of loading forever when the book cannot be loaded', () => {
+    const element: HTMLElement = create(() => throwError(() => new Error('404'))).nativeElement;
+    expect(element.querySelector('.waiting')).toBeNull();
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain("couldn't be loaded");
+  });
+
+  it('should clear the error when another book is opened', () => {
+    const fixture = create((id) => id === '1' ? throwError(() => new Error('404')) : of({ title: 'Book' }));
     expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
 
     params.next({ articleId: '2' });

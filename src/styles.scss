@@ -37,3 +37,40 @@ $Langfella-theme: mat.define-light-theme((
 @import 'assets/css/palette.scss';
 @import 'assets/css/reset.scss';
 @import 'assets/css/bootstrap.css';
+
+// Colours for text ranges, see word-picker.ts. These can't be in a component, because they belong to the document.
+::highlight(picked),
+::highlight(spoken) {
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+// Navigation fades from page to page. The title of a chapter moves to its new place.
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: .3s;
+}
+
+::view-transition-group(chapter-title) {
+  animation-duration: .5s;
+  animation-timing-function: var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: .01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

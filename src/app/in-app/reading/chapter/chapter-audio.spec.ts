@@ -12,7 +12,7 @@ describe('ChapterComponent audio', () => {
 
   // Finishes the current sentence, like the browser does when it has been read out
   const endSentence = () => queue.shift()?.onend?.({} as SpeechSynthesisEvent);
-  const buttonText = () => fixture.nativeElement.querySelector('button').textContent;
+  const buttonText = () => fixture.nativeElement.querySelector('.listen').textContent;
 
   beforeEach(() => {
     queue = [];
@@ -49,7 +49,7 @@ describe('ChapterComponent audio', () => {
 
   it('should read the whole chapter and then offer to start again', fakeAsync(() => {
     component.speakText();
-    expect(buttonText()).toContain('Stop audio');
+    expect(buttonText()).toContain('Stop');
 
     for (let i = 0; i < 3; i++) {
       endSentence();
@@ -58,7 +58,7 @@ describe('ChapterComponent audio', () => {
 
     expect(spoken).toEqual(['One.', 'Two.', 'Three.']);
     expect(component.playingAudio).toBeFalse();
-    expect(buttonText()).toContain('Start audio');
+    expect(buttonText()).toContain('Listen');
   }));
 
   it('should read the chapter again when started after a stop', fakeAsync(() => {
@@ -97,8 +97,8 @@ describe('ChapterComponent audio', () => {
     fixture.detectChanges();
 
     expect(component.playingAudio).toBeFalse();
-    expect(buttonText()).toContain('Start audio');
-    expect(component.currentSectionIndex).toBe(0);
+    expect(buttonText()).toContain('Listen');
+    expect(component.currentSectionIndex).toBeNull();
   }));
 
   it('should not keep reading after leaving the chapter', fakeAsync(() => {

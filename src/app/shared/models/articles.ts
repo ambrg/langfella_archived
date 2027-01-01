@@ -35,6 +35,7 @@ export interface Author {
 export interface Chapter {
   id?: number;
   title?: string;
+  wordCount?: number;
   articleId?: string;
   contents?: Content[];
 }

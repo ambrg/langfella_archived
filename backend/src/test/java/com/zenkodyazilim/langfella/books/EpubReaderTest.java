@@ -13,6 +13,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -159,6 +160,20 @@ public class EpubReaderTest {
 
         assertTrue(bomb.length < 100_000);
         assertRefused("This book is too long", bomb);
+    }
+
+    @Test
+    public void testDeeplyNestedFilesAreReadQuickly() throws IOException {
+        var depth = 15_000;
+        var nested = new TestEpub()
+                .page("a.xhtml", "<div>".repeat(depth) + "Text" + "</div>".repeat(depth))
+                .ncx("<navPoint><navLabel><text>One</text></navLabel><content src=\"a.xhtml\"/>".repeat(depth)
+                        + "</navPoint>".repeat(depth))
+                .file("META-INF/encryption.xml", "<EncryptedData>".repeat(depth) + "</EncryptedData>".repeat(depth))
+                .build();
+
+        var book = assertTimeoutPreemptively(Duration.ofSeconds(10), () -> read(nested));
+        assertEquals("One", book.chapters().getFirst().title());
     }
 
     private void assertRefused(String message, byte[] file) {
