@@ -48,3 +48,6 @@ android
 /.claude/
 /CLAUDE.md
 /CLAUDE.local.md
+
+# Tools for this computer only
+/local/
