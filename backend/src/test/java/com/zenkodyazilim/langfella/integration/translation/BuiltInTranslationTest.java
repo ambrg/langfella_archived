@@ -55,6 +55,13 @@ public class BuiltInTranslationTest {
     }
 
     @Test
+    public void testTooLongTextIsRefused() throws Exception {
+        translate("a".repeat(200), "en").andExpect(status().isOk());
+        translate("a".repeat(201), "en").andExpect(status().isBadRequest());
+        translate("'s".repeat(50_000), "en").andExpect(status().isBadRequest());
+    }
+
+    @Test
     public void testSavedWordKeepsTheOrderOfItsTranslations() throws Exception {
         mockMvc.perform(post("/api/words").contentType(MediaType.APPLICATION_JSON).content("""
                         {"text": "garden", "sourceLanguageCode": "en", "targetLanguageCode": "tr",
