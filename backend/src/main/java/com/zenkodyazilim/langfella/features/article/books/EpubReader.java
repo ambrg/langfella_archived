@@ -50,7 +50,10 @@ public class EpubReader {
     private static final int MAX_DESCRIPTION_BYTES = 2 * 1024 * 1024;
     private static final int MAX_DEPTH = 200;
 
+    private static final int MAX_PATH_LENGTH = 1000;
+
     private static final int MAX_TITLE_LENGTH = 255;
+    private static final int MAX_AUTHORS = 20;
 
     private static final Set<String> SKIPPED = Set.of("head", "script", "style", "nav", "svg", "math");
     private static final Set<String> SKIPPED_TYPES = Set.of("noteref", "pagebreak");
@@ -129,9 +132,10 @@ public class EpubReader {
                     Level.Unabdridged.code(),
                     null,
                     all(packageFile, "creator").stream()
-                            .map(e -> clean(e.text()))
+                            .map(EpubReader::title)
                             .filter(name -> !name.isEmpty())
-                            .map(name -> Book.author(limit(name)))
+                            .limit(MAX_AUTHORS)
+                            .map(Book::author)
                             .toList(),
                     chapters);
         }
@@ -152,19 +156,19 @@ public class EpubReader {
                 throws IOException {
             var titles = new HashMap<String, String>();
 
-            // EPUB 3
-            for (var item : items.values()) {
-                if (item.attr("properties").matches("(.*\\s)?nav(\\s.*)?")) {
-                    var path = resolve(packagePath, item.attr("href"));
-                    var document = optional(path);
-                    if (document != null) {
-                        for (var nav : all(document, "nav")) {
-                            if (nav.attr("epub:type").equals("toc")) {
-                                all(nav, "a").forEach(a ->
-                                        titles.putIfAbsent(resolve(path, a.attr("href")), title(a)));
-                            }
-                        }
-                    }
+            // EPUB 3. A book has exactly one navigation file with one table of contents.
+            var navigation = items.values().stream()
+                    .filter(item -> List.of(item.attr("properties").split("\\s+")).contains("nav"))
+                    .findFirst();
+            if (navigation.isPresent()) {
+                var path = resolve(packagePath, navigation.get().attr("href"));
+                var document = optional(path);
+                if (document != null) {
+                    all(document, "nav").stream()
+                            .filter(nav -> nav.attr("epub:type").equals("toc"))
+                            .findFirst()
+                            .ifPresent(nav -> all(nav, "a").forEach(a ->
+                                    titles.computeIfAbsent(resolve(path, a.attr("href")), key -> title(a))));
                 }
             }
             if (!titles.isEmpty()) {
@@ -185,7 +189,7 @@ public class EpubReader {
                         var label = child(point, "navlabel");
                         var target = child(point, "content");
                         if (label != null && target != null) {
-                            titles.putIfAbsent(resolve(path, target.attr("src")), title(label));
+                            titles.computeIfAbsent(resolve(path, target.attr("src")), key -> title(label));
                         }
                     }
                 }
@@ -206,7 +210,8 @@ public class EpubReader {
         }
 
         private Document parse(String path, int maxBytes) throws IOException {
-            var entry = zip.getEntry(path);
+            // Every link in a file is joined with the path of the file
+            var entry = path.length() > MAX_PATH_LENGTH ? null : zip.getEntry(path);
             if (entry == null || entry.isDirectory()) {
                 return null;
             }
@@ -361,13 +366,32 @@ public class EpubReader {
         return element != null && (element.normalName().equals(name) || element.normalName().endsWith(":" + name));
     }
 
+    /**
+     * The start of the text in an element. Stops early, because elements inside each other would be read many times.
+     */
     private static String title(Element element) {
-        return limit(clean(element.text()));
+        var text = new StringBuilder();
+        element.filter(new NodeFilter() {
+            private int nodes;
+
+            @Override
+            public FilterResult head(Node node, int depth) {
+                if (node instanceof TextNode part) {
+                    var whole = part.getWholeText();
+                    text.append(whole, 0, Math.min(whole.length(), 4 * MAX_TITLE_LENGTH));
+                } else if (node.nameIs("br") || BLOCKS.contains(node.normalName())) {
+                    text.append(' ');
+                }
+                return ++nodes > MAX_TITLE_LENGTH || text.length() > 4 * MAX_TITLE_LENGTH
+                        ? FilterResult.STOP : FilterResult.CONTINUE;
+            }
+        });
+        return limit(clean(text.toString()));
     }
 
     private static String first(Document document, String name, String fallback) {
         return all(document, name).stream()
-                .map(e -> clean(e.text()))
+                .map(EpubReader::title)
                 .filter(text -> !text.isEmpty())
                 .findFirst()
                 .orElse(fallback);
