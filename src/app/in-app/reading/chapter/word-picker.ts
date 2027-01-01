@@ -50,6 +50,57 @@ export function wordsInSelection(selection: Range): Range | null {
   return textRange(startContainer, first.start, endContainer, last.end);
 }
 
+// Long enough for the context, short enough for a flashcard
+const MAX_SENTENCE_LENGTH = 300;
+// "Mr. Holmes" and "O. Henry" are not the end of a sentence, but "said I." is
+const ABBREVIATION = /(?:^|[^\p{L}\p{N}])(?:Mr|Mrs|Ms|Dr|St|Prof|[A-HJ-Z])\.\s*$/u;
+// “Who is there?” asked the giant.
+const GOES_ON = /^[^\p{L}\p{N}]*\p{Ll}/u;
+
+function sentencesIn(text: string) {
+  // Older browsers take the whole paragraph
+  const parts = Intl.Segmenter
+    ? Array.from(new Intl.Segmenter(undefined, { granularity: 'sentence' }).segment(text), (part) => part.segment)
+    : [text];
+
+  const sentences: { start: number; end: number }[] = [];
+  let start = 0;
+  let end = 0;
+  parts.forEach((part, index) => {
+    end += part.length;
+    const next = parts[index + 1];
+    if (next === undefined || !(ABBREVIATION.test(part) || GOES_ON.test(next))) {
+      sentences.push({ start, end });
+      start = end;
+    }
+  });
+  return sentences;
+}
+
+/** The sentence that contains the words of a range. Leaves out the far ends of a very long one. */
+export function sentenceAround({ startContainer, startOffset, endContainer, endOffset }: Range): string | undefined {
+  if (startContainer !== endContainer) {
+    return undefined;
+  }
+
+  const text = startContainer.textContent ?? '';
+  const sentences = sentencesIn(text);
+  const start = sentences.find((sentence) => sentence.end > startOffset)?.start ?? 0;
+  const end = sentences.find((sentence) => sentence.end >= endOffset)?.end ?? text.length;
+  if (end - start <= MAX_SENTENCE_LENGTH) {
+    return text.slice(start, end).replace(/\s+/g, ' ').trim();
+  }
+
+  const middle = (startOffset + endOffset) / 2;
+  const from = Math.max(start, Math.min(middle - MAX_SENTENCE_LENGTH / 2, end - MAX_SENTENCE_LENGTH));
+  const to = Math.min(end, from + MAX_SENTENCE_LENGTH);
+  const words = wordsIn(text).filter((word) => word.start >= from && word.end <= to);
+  const first = from === start ? start : words[0].start;
+  const last = to === end ? end : words[words.length - 1].end;
+  const part = text.slice(first, last).replace(/\s+/g, ' ').trim();
+  return (first === start ? '' : '… ') + part + (last === end ? '' : ' …');
+}
+
 function caretAt(x: number, y: number): { node: Node; offset: number } | null {
   // The standard function, which TypeScript 5.2 doesn't know yet
   const standard = (document as any).caretPositionFromPoint?.(x, y);

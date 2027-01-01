@@ -22,6 +22,9 @@
             <button type="button" class="round_button delete" [attr.aria-label]="'Delete ' + word.text" (click)="deleteWord(word)">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.8h4V7M7 7l.8 12.2h8.4L17 7" /></svg>
             </button>
+            @if (example(word); as sentence) {
+              <p class="sentence" [attr.lang]="word.sourceLanguageCode">{{ sentence.before }}<b>{{ sentence.word }}</b>{{ sentence.after }}</p>
+            }
           </div>
         </li>
       }

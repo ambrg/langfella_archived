@@ -63,7 +63,7 @@
 </div>
 
 @for (pick of picks; track pick) {
-  <app-translate-dialog [text]="pick.text" [anchor]="pick.anchor" [sourceLanguage]="sourceLanguage"
+  <app-translate-dialog [text]="pick.text" [sentence]="pick.sentence" [anchor]="pick.anchor" [sourceLanguage]="sourceLanguage"
                         [class.closing]="closing" (closingEvent)="closeTranslation()"></app-translate-dialog>
 }
 

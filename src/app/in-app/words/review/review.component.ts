@@ -1,8 +1,9 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   AfterViewInit, ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, OnDestroy, OnInit, Output, ViewChild,
 } from '@angular/core';
 import { Word } from '../../../shared/models/articles';
-import { translations } from '../translations';
+import { example, translations } from '../word-text';
 
 // As long as the animation of a card that leaves
 const LEAVING_MS = 280;
@@ -11,6 +12,7 @@ const LEAVING_MS = 280;
 @Component({
   selector: 'app-review',
   standalone: true,
+  imports: [NgTemplateOutlet],
   templateUrl: './review.component.html',
   styleUrl: './review.component.scss',
 })
@@ -27,6 +29,7 @@ export class ReviewComponent implements OnInit, AfterViewInit, OnDestroy {
   leaving: 'known' | 'again' | null = null;
 
   readonly translations = translations;
+  readonly example = example;
   private timer?: ReturnType<typeof setTimeout>;
 
   constructor(private cdRef: ChangeDetectorRef) {}

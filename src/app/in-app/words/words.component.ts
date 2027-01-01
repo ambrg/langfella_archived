@@ -5,7 +5,7 @@ import { Word } from '../../shared/models/articles';
 import { errorMessage } from '../../shared/services/error-message';
 import { WordsService } from '../../shared/services/words.service';
 import { ReviewComponent } from './review/review.component';
-import { translations } from './translations';
+import { example, translations } from './word-text';
 
 // As long as the animation of a deleted row
 const LEAVING_MS = 300;
@@ -26,6 +26,7 @@ export class WordsComponent implements OnInit {
   leavingId?: string;
 
   readonly translations = translations;
+  readonly example = example;
 
   constructor(private wordService: WordsService) {}
 

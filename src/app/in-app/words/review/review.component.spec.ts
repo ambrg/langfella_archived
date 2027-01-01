@@ -65,4 +65,14 @@ describe('ReviewComponent', () => {
     page().querySelector('dialog')!.dispatchEvent(new Event('close'));
     expect(closed).toHaveBeenCalled();
   });
+
+  it('should show the sentence on both sides with the word marked', () => {
+    fixture.componentInstance.cards = [{
+      word: { text: 'fox', translations: [{ text: 'tilki' }], exampleSentences: [{ text: 'The fox ran.' }] },
+    }];
+    fixture.detectChanges();
+    const sentences = Array.from(page().querySelectorAll('.sentence'));
+    expect(sentences.map((sentence) => sentence.textContent)).toEqual(['The fox ran.', 'The fox ran.']);
+    expect(sentences[0].querySelector('.marked')?.textContent).toBe('fox');
+  });
 });
