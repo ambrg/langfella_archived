@@ -5,6 +5,7 @@ import { authorNames } from '../../shared/author-names';
 import { saveLastRead } from '../../shared/last-read';
 import { Chapter, DetailedArticle } from '../../shared/models/articles';
 import { readingTime } from '../../shared/reading-time';
+import { errorMessage } from '../../shared/services/error-message';
 import { ArticleService } from '../../shared/services/articles.service';
 import { AuthService } from '../../shared/services/auth.service';
 import { ChapterComponent } from './chapter/chapter.component';
@@ -25,6 +26,8 @@ export class ReadingComponent implements OnInit, OnDestroy {
   openIndex = -1;
   /** The chapter that was opened last. Its title moves to the top of the page and back. */
   activeIndex = -1;
+  deletion: 'none' | 'asking' | 'running' = 'none';
+  deletionError = '';
 
   readonly readingTime = readingTime;
   private readonly subscriptions = new Subscription();
@@ -83,6 +86,18 @@ export class ReadingComponent implements OnInit, OnDestroy {
         chapterTitle: this.chapter.title,
       });
     }
+  }
+
+  deleteBook() {
+    this.deletion = 'running';
+    this.deletionError = '';
+    this.articleService.deleteArticle(this.article!.id!).subscribe({
+      next: () => this.router.navigate(['/app']),
+      error: (err) => {
+        this.deletion = 'asking';
+        this.deletionError = errorMessage(err);
+      },
+    });
   }
 
   preview(chapter: Chapter): string {

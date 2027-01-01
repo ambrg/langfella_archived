@@ -29,7 +29,8 @@ If something goes wrong, look in `backend/data/langfella.log`.
 - Six texts from level A2 to C1, and import of your own EPUB books
 - Translation of any word while you read, with its most common meanings, also offline
 - Reading aloud, with the current sentence marked
-- Saved words with their original sentence, and flashcards to review them
+- Saved words with their original sentence, underlined wherever they appear until you know them
+- Flashcards that come back at the right time: a forgotten word tomorrow, a known one after 3, 7, 16 days and so on
 - Continues where you stopped reading
 
 ## How it is built

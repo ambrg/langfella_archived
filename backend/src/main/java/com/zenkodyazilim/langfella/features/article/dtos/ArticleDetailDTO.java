@@ -9,9 +9,12 @@ import java.util.Locale;
 
 /**
  * An article with the full text of its chapters, for reading.
+ *
+ * @param own true for an article of the user, which the user can delete, and false for the library
  */
 public record ArticleDetailDTO(
         long id,
+        boolean own,
         String languageCode,
         String level,
         String title,
@@ -43,6 +46,7 @@ public record ArticleDetailDTO(
     public static ArticleDetailDTO of(Article article) {
         return new ArticleDetailDTO(
                 article.getId(),
+                article.getOwnerId() != null,
                 article.getLanguageCode(),
                 article.getLevel().code(),
                 article.getTitle(),

@@ -1,7 +1,9 @@
 package com.zenkodyazilim.langfella.features.translation.dictionary;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Finds the forms of an English word that a dictionary may list: "stories" is listed as "story".
@@ -49,6 +51,29 @@ final class BaseForms {
             }
         }
         forms.removeIf(form -> form.length() < 3);
+        return forms;
+    }
+
+    /**
+     * Everything that could be a plural or a verb form of a word. Most of it isn't: only what leads back to the word
+     * through {@link #of} is a form of it.
+     */
+    static Set<String> possibleFormsOf(String base) {
+        var stems = new ArrayList<>(List.of(base, base + base.charAt(base.length() - 1), cut(base, 1)));
+        if (base.endsWith("y")) {
+            stems.add(cut(base, 1) + "i");
+        }
+        // British spelling: "recognised"
+        if (base.endsWith("ize")) {
+            stems.add(cut(base, 3) + "is");
+        }
+
+        var forms = new LinkedHashSet<String>();
+        for (var stem : stems) {
+            for (var ending : List.of("s", "es", "ed", "ing")) {
+                forms.add(stem + ending);
+            }
+        }
         return forms;
     }
 

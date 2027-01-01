@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject, of } from 'rxjs';
 
 import { TranslationService } from '../../../shared/services/translations.service';
+import { Word } from '../../../shared/models/articles';
 import { WordsService } from '../../../shared/services/words.service';
 import { ChapterComponent } from './chapter.component';
 
@@ -10,6 +11,12 @@ describe('ChapterComponent', () => {
   let component: ChapterComponent;
   let element: HTMLElement;
   let getTranslation: jasmine.Spy;
+  const savedWords: Word[] = [
+    { text: 'Quick', sourceLanguageCode: 'en', familiarity: 'NEW' },
+    { text: 'animal', sourceLanguageCode: 'en', familiarity: 'FAMILIAR' },
+    { text: 'brown', sourceLanguageCode: 'en', familiarity: 'KNOWN' },
+    { text: 'said', sourceLanguageCode: 'de', familiarity: 'NEW' },
+  ];
 
   beforeEach(() => {
     getTranslation = jasmine.createSpy().and.returnValue(of([{ translation: 'tilki' }]));
@@ -17,7 +24,7 @@ describe('ChapterComponent', () => {
       imports: [ChapterComponent],
       providers: [
         { provide: TranslationService, useValue: { getTranslation } },
-        { provide: WordsService, useValue: {} },
+        { provide: WordsService, useValue: { getWords: () => of(savedWords), postWord: (word: Word) => of(word) } },
       ],
     });
 
@@ -150,6 +157,22 @@ describe('ChapterComponent', () => {
     fixture.detectChanges();
     expect(listen().textContent).toContain('Listen');
     expect(element.querySelector('.now')).toBeNull();
+  });
+
+  const underlined = (name: string) =>
+    Array.from((CSS as any).highlights.get(name) ?? [], (range) => String(range));
+
+  it('should underline saved words of this language until they are known', () => {
+    expect(underlined('new-word')).toEqual(['quick']);
+    expect(underlined('familiar-word')).toEqual(['animal']);
+    fixture.destroy();
+    expect(underlined('new-word')).toEqual([]);
+  });
+
+  it('should underline a word as soon as it is saved', () => {
+    clickOn('fox');
+    element.querySelector<HTMLButtonElement>('.save')!.click();
+    expect(underlined('new-word')).toEqual(['fox', 'quick']);
   });
 
   it('should pass on the sentence around the word', () => {

@@ -8,6 +8,15 @@
   color: var(--ink);
 }
 
+// Saved words. The line fades while the word is being learned, and goes away when it is known.
+::highlight(new-word) {
+  text-decoration: underline 2px #A7B45C;
+}
+
+::highlight(familiar-word) {
+  text-decoration: underline 2px #BEC484;
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

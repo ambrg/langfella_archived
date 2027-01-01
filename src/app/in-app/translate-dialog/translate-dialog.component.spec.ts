@@ -9,6 +9,7 @@ import { TranslateDialogComponent } from './translate-dialog.component';
 describe('TranslateDialogComponent', () => {
   let translation: Observable<unknown>;
   let postWord: jasmine.Spy;
+  let addSentence: jasmine.Spy;
   let sentence: string;
 
   const create = () => {
@@ -16,7 +17,7 @@ describe('TranslateDialogComponent', () => {
       imports: [TranslateDialogComponent],
       providers: [
         { provide: TranslationService, useValue: { getTranslation: () => translation } },
-        { provide: WordsService, useValue: { postWord } },
+        { provide: WordsService, useValue: { postWord, addSentence } },
       ],
     });
     const fixture = TestBed.createComponent(TranslateDialogComponent);
@@ -37,6 +38,7 @@ describe('TranslateDialogComponent', () => {
   beforeEach(() => {
     translation = of([{ translation: 'tilki' }, { translation: 'tilki' }, { translation: 'kurnaz' }]);
     postWord = jasmine.createSpy().and.returnValue(of({}));
+    addSentence = jasmine.createSpy().and.returnValue(of({}));
     sentence = 'The fox ran.';
   });
 
@@ -50,6 +52,33 @@ describe('TranslateDialogComponent', () => {
       exampleSentence: 'The fox ran.',
     });
     expect(element.querySelector('.save')!.textContent).toContain('Saved to Words');
+  });
+
+  it('should offer only the new sentence for a word that was saved before', () => {
+    const { fixture, element } = create();
+    const open = (text: string) => {
+      const next = TestBed.createComponent(TranslateDialogComponent);
+      Object.assign(next.componentInstance, { text: 'fox', sentence, savedWord: { text: 'fox', exampleSentences: [{ text }] } });
+      next.detectChanges();
+      return (next.nativeElement as HTMLElement).querySelector('.save')!.textContent;
+    };
+    expect(element.querySelector('.save')!.textContent).toContain('Save to Words');
+    expect(open('Another fox.')).toContain('Save this sentence too');
+    expect(open('The fox ran.')).toContain('Saved to Words');
+    fixture.destroy();
+  });
+
+  it('should add the sentence to a word that was saved in another form', () => {
+    create();
+    const next = TestBed.createComponent(TranslateDialogComponent);
+    Object.assign(next.componentInstance, { text: 'foxes', sentence: 'Two foxes.', savedWord: { id: '7', text: 'fox', exampleSentences: [] } });
+    next.detectChanges();
+    const save = (next.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.save')!;
+    expect(save.textContent).toContain('Save this sentence to “fox”');
+
+    save.click();
+    expect(addSentence).toHaveBeenCalledOnceWith('7', 'Two foxes.');
+    expect(postWord).not.toHaveBeenCalled();
   });
 
   it('should leave out a sentence that does not contain the text as it is', () => {

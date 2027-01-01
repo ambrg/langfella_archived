@@ -2,16 +2,21 @@ import {
   AfterViewInit, ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, Input, NgZone, OnDestroy, Output,
   QueryList, ViewChild, ViewChildren,
 } from '@angular/core';
-import { Chapter } from '../../../shared/models/articles';
+import { Subscription } from 'rxjs';
+import { Chapter, Word } from '../../../shared/models/articles';
 import { APP_CONSTANTS } from '../../../shared/constants/app.constants';
 import { readingTime } from '../../../shared/reading-time';
+import { WordsService } from '../../../shared/services/words.service';
 import { TranslateDialogComponent } from '../../translate-dialog/translate-dialog.component';
+import { SavedWords } from './saved-words';
 import { highlight, sentenceAround, wordAtPoint, wordsInSelection } from './word-picker';
 
 interface Pick {
   text: string;
   /** Where the text comes from, to remember it by */
   sentence?: string;
+  /** The user's word, if the text was saved before */
+  savedWord?: Word;
   /** Where the text is on the screen */
   anchor: DOMRect;
   /** The marker strokes behind the text, one for each line */
@@ -58,10 +63,12 @@ export class ChapterComponent implements AfterViewInit, OnDestroy {
   private noticeTimer?: ReturnType<typeof setTimeout>;
   private nextSentenceTimer?: ReturnType<typeof setTimeout>;
   private utterance?: SpeechSynthesisUtterance;
+  private readonly savedWords = new SavedWords();
+  private wordsRequest?: Subscription;
   private lastScroll = 0;
   private scrollAtPick = 0;
 
-  constructor(private cdRef: ChangeDetectorRef, private zone: NgZone) {}
+  constructor(private cdRef: ChangeDetectorRef, private zone: NgZone, private wordsService: WordsService) {}
 
   get readingTime(): string {
     return this.chapterData.wordCount ? readingTime(this.chapterData.wordCount) : '';
@@ -73,12 +80,23 @@ export class ChapterComponent implements AfterViewInit, OnDestroy {
     this.zone.runOutsideAngular(() => {
       this.reader.nativeElement.addEventListener('scroll', () => this.onScroll(), { passive: true });
     });
+    this.wordsRequest = this.wordsService.getWords().subscribe({
+      next: (words: Word[]) => {
+        words.filter((word) => word.sourceLanguageCode === this.sourceLanguage).forEach((word) => this.savedWords.add(word));
+        this.underlineSavedWords();
+      },
+      // The text can be read without the lines
+      error: () => {},
+    });
   }
 
   ngOnDestroy() {
     clearTimeout(this.closingTimer);
     clearTimeout(this.noticeTimer);
-    highlight('picked', null);
+    this.wordsRequest?.unsubscribe();
+    highlight('picked');
+    highlight('new-word');
+    highlight('familiar-word');
     this.cancelSpeech();
   }
 
@@ -133,6 +151,17 @@ export class ChapterComponent implements AfterViewInit, OnDestroy {
     }
   }
 
+  onSaved(word: Word) {
+    this.savedWords.add(word);
+    this.underlineSavedWords();
+  }
+
+  private underlineSavedWords() {
+    const found = this.savedWords.find(this.sections.map((section) => section.nativeElement));
+    highlight('new-word', ...found.new);
+    highlight('familiar-word', ...found.familiar);
+  }
+
   private pick(range: Range) {
     const text = range.toString().replace(/["“”]/g, '').replace(/\s+/g, ' ').trim();
     if (text.length > this.translationConfig.maxSelectionLength) {
@@ -150,7 +179,9 @@ export class ChapterComponent implements AfterViewInit, OnDestroy {
     const strokes = Array.from(range.getClientRects(), (rect) => ({
       left: rect.left - page.left, top: rect.top - page.top, width: rect.width, height: rect.height,
     }));
-    this.picks = [{ text, sentence: sentenceAround(range), anchor: range.getBoundingClientRect(), strokes }];
+    this.picks = [{
+      text, sentence: sentenceAround(range), savedWord: this.savedWords.get(text), anchor: range.getBoundingClientRect(), strokes,
+    }];
     highlight('picked', range);
     this.scrollAtPick = this.reader.nativeElement.scrollTop;
     this.keepAboveSheet(range);
@@ -170,7 +201,7 @@ export class ChapterComponent implements AfterViewInit, OnDestroy {
       return;
     }
     this.closing = true;
-    highlight('picked', null);
+    highlight('picked');
     this.reader.nativeElement.focus({ preventScroll: true });
     this.closingTimer = setTimeout(() => {
       this.picks = [];
@@ -213,7 +244,7 @@ export class ChapterComponent implements AfterViewInit, OnDestroy {
   }
 
   private cancelSpeech() {
-    highlight('spoken', null);
+    highlight('spoken');
     // Between two sentences nothing is being spoken, but the next one is already scheduled
     clearTimeout(this.nextSentenceTimer);
     if (this.utterance) {

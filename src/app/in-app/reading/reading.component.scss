@@ -78,6 +78,25 @@
   }
 }
 
+.deletion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-top: 32px;
+  border-top: 1px solid var(--hairline);
+
+  p {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 19px;
+  }
+
+  .danger {
+    background: var(--error);
+  }
+}
+
 .chapters {
   margin-top: 56px;
   list-style: none;

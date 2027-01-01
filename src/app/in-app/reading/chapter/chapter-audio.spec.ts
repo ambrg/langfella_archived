@@ -1,7 +1,9 @@
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { of } from 'rxjs';
 
 import { ChapterComponent } from './chapter.component';
 import { TranslationService } from '../../../shared/services/translations.service';
+import { WordsService } from '../../../shared/services/words.service';
 
 describe('ChapterComponent audio', () => {
   let fixture: ComponentFixture<ChapterComponent>;
@@ -36,7 +38,10 @@ describe('ChapterComponent audio', () => {
 
     TestBed.configureTestingModule({
       imports: [ChapterComponent],
-      providers: [{ provide: TranslationService, useValue: {} }],
+      providers: [
+        { provide: TranslationService, useValue: {} },
+        { provide: WordsService, useValue: { getWords: () => of([]) } },
+      ],
     });
     fixture = TestBed.createComponent(ChapterComponent);
     component = fixture.componentInstance;

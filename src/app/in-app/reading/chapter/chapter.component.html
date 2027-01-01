@@ -64,7 +64,7 @@
 
 @for (pick of picks; track pick) {
   <app-translate-dialog [text]="pick.text" [sentence]="pick.sentence" [anchor]="pick.anchor" [sourceLanguage]="sourceLanguage"
-                        [class.closing]="closing" (closingEvent)="closeTranslation()"></app-translate-dialog>
+                        [savedWord]="pick.savedWord" [class.closing]="closing" (savedEvent)="onSaved($event)" (closingEvent)="closeTranslation()"></app-translate-dialog>
 }
 
 @if (touchSelection) {

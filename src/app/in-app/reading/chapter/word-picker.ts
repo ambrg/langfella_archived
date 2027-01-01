@@ -112,16 +112,16 @@ function caretAt(x: number, y: number): { node: Node; offset: number } | null {
 }
 
 /**
- * Colours a range with the CSS rule ::highlight(name), without changing the page. Browsers that don't support it just
- * leave the colour out.
+ * Styles ranges with the CSS rule ::highlight(name), without changing the page. Browsers that don't support it just
+ * leave the style out.
  */
-export function highlight(name: 'picked' | 'spoken', range: Range | null) {
+export function highlight(name: 'picked' | 'spoken' | 'new-word' | 'familiar-word', ...ranges: Range[]) {
   const { CSS: css, Highlight } = window as any;
   if (!css?.highlights) {
     return;
   }
-  if (range) {
-    css.highlights.set(name, new Highlight(range));
+  if (ranges.length) {
+    css.highlights.set(name, new Highlight(...ranges));
   } else {
     css.highlights.delete(name);
   }

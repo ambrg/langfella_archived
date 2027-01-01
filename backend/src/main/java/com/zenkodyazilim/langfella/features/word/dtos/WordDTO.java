@@ -8,6 +8,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -19,23 +20,31 @@ import java.util.stream.Collectors;
 public class WordDTO {
     private long id;
     private String text;
+    /** The same word as it may also stand in a text, such as "gardens" for "garden" */
+    private Set<String> otherForms;
     private String sourceLanguageCode;
     private String targetLanguageCode;
     private Familiarity familiarity;
+    /** Whether the word should be reviewed today */
+    private boolean due;
+    private LocalDate nextReview;
     private Long articleId;
     private Long chapterId;
     private Set<TranslationDTO> translations;
     private Set<ExampleSentenceDTO> exampleSentences;
 
-    public static WordDTO of(Word word) {
+    public static WordDTO of(Word word, Set<String> otherForms) {
         return WordDTO.builder()
                 .id(word.getId())
                 .articleId(word.getArticleId())
                 .chapterId(word.getChapterId())
                 .text(word.getText())
+                .otherForms(otherForms)
                 .sourceLanguageCode(word.getSourceLanguageCode())
                 .targetLanguageCode(word.getTargetLanguageCode())
                 .familiarity(word.getFamiliarity())
+                .due(word.isDue(LocalDate.now()))
+                .nextReview(word.getNextReview())
                 .translations(word.getTranslations().stream()
                         .sorted(Comparator.comparing(Translation::getId))
                         .map(TranslationDTO::of)
